@@ -100,24 +100,57 @@ def _ensure_llama_server() -> Tuple[Path, str]:
     lib_dirs = [str(server_bin.parent), "/usr/local/cuda/lib64", "/usr/lib/x86_64-linux-gnu"]
     env_ld = ":".join(lib_dirs + ([os.environ["LD_LIBRARY_PATH"]] if os.environ.get("LD_LIBRARY_PATH") else []))
 
-    # Verify shared library dependencies; fetch cudart bundle only if any CUDA runtime lib is missing
-    probe = subprocess.run(
-        ["ldd", str(server_bin)],
-        env={**os.environ, "LD_LIBRARY_PATH": env_ld},
-        capture_output=True,
-        text=True,
-    )
-    if "not found" in probe.stdout:
-        print("[MedGemmaEngine] Fetching CUDA 12.8 runtime libs for llama-server...")
+    # Check shared library dependencies of BOTH llama-server AND dynamically loaded backends (libggml-cuda.so!)
+    targets_to_check = [server_bin] + sorted(bin_root.rglob("libggml-cuda*.so*"))
+    missing_cuda_libs = False
+    for tgt in targets_to_check:
+        probe = subprocess.run(
+            ["ldd", str(tgt)],
+            env={**os.environ, "LD_LIBRARY_PATH": env_ld},
+            capture_output=True,
+            text=True,
+        )
+        if "not found" in probe.stdout:
+            missing_cuda_libs = True
+            print(f"[MedGemmaEngine] Missing shared libs for {tgt.name}; fetching CUDA 12.8 runtime bundle...", flush=True)
+            break
+
+    if missing_cuda_libs:
         cudart_tar = Path("/tmp/llama_cudart.tar.gz")
         _download_file(LLAMA_CPP_CUDART_URL, cudart_tar)
         _extract_tar_gz(cudart_tar, server_bin.parent)
-        # Collect any nested lib dirs created by cudart archive
         for so in bin_root.rglob("*.so*"):
             d = str(so.parent)
             if d not in lib_dirs:
                 lib_dirs.append(d)
         env_ld = ":".join(lib_dirs + ([os.environ["LD_LIBRARY_PATH"]] if os.environ.get("LD_LIBRARY_PATH") else []))
+
+    # Verify CUDA backend is actually visible to llama-server (prevent silent CPU fallback!)
+    dev_probe = subprocess.run(
+        [str(server_bin), "--list-devices"],
+        env={**os.environ, "LD_LIBRARY_PATH": env_ld},
+        capture_output=True,
+        text=True,
+    )
+    dev_out = (dev_probe.stdout + "\n" + dev_probe.stderr).strip()
+    print(f"[MedGemmaEngine] llama-server --list-devices:\n{dev_out}", flush=True)
+    if torch.cuda.is_available() and "CUDA" not in dev_out:
+        # Force-fetch cudart bundle if CUDA still wasn't detected
+        cudart_tar = Path("/tmp/llama_cudart.tar.gz")
+        _download_file(LLAMA_CPP_CUDART_URL, cudart_tar)
+        _extract_tar_gz(cudart_tar, server_bin.parent)
+        for so in bin_root.rglob("*.so*"):
+            d = str(so.parent)
+            if d not in lib_dirs:
+                lib_dirs.append(d)
+        env_ld = ":".join(lib_dirs + ([os.environ["LD_LIBRARY_PATH"]] if os.environ.get("LD_LIBRARY_PATH") else []))
+        dev_probe2 = subprocess.run(
+            [str(server_bin), "--list-devices"],
+            env={**os.environ, "LD_LIBRARY_PATH": env_ld},
+            capture_output=True,
+            text=True,
+        )
+        print(f"[MedGemmaEngine] llama-server --list-devices (after cudart):\n{(dev_probe2.stdout + dev_probe2.stderr).strip()}", flush=True)
 
     return server_bin, env_ld
 
@@ -158,7 +191,11 @@ class MedGemmaEngine:
         self.dtype = torch.bfloat16 if use_bf16 else torch.float16
 
         total_vram_gb = (
-            torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+            sum(
+                torch.cuda.get_device_properties(i).total_memory
+                for i in range(torch.cuda.device_count())
+            )
+            / (1024 ** 3)
             if torch.cuda.is_available()
             else 0.0
         )
