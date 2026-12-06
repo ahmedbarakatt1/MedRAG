@@ -88,8 +88,11 @@ def run_all() -> None:
     cfg = MedRAGConfig()
     cfg.ensure_dirs()
     results_dir = cfg.data.results_dir
-    drive_out = Path("/content/drive/MyDrive/MedRAG_Results")
-    if not drive_out.parent.exists():
+    if Path("/content/drive/MyDrive").exists():
+        drive_out = Path("/content/drive/MyDrive/MedRAG_Results")
+    elif Path("/kaggle/working").exists():
+        drive_out = Path("/kaggle/working/MedRAG_Results")
+    else:
         drive_out = Path("/content/MedRAG_Results")
     drive_out.mkdir(parents=True, exist_ok=True)
 
@@ -110,12 +113,18 @@ def run_all() -> None:
             shutil.copy2(src_f, dst_f)
             print(f"[Resume] Restored {fname} from Drive", flush=True)
 
-    total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3) if torch.cuda.is_available() else 0.0
+    gpu_count = torch.cuda.device_count() if torch.cuda.is_available() else 0
+    per_gpu_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3) if torch.cuda.is_available() else 0.0
+    total_vram_gb = (
+        sum(torch.cuda.get_device_properties(i).total_memory for i in range(gpu_count)) / (1024 ** 3)
+        if torch.cuda.is_available()
+        else 0.0
+    )
     gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
-    print(f"=== MedRAG End-to-End Pipeline | GPU: {gpu_name} ({total_vram_gb:.1f} GB VRAM) ===", flush=True)
+    print(f"=== MedRAG End-to-End Pipeline | GPU: {gpu_count}x {gpu_name} ({total_vram_gb:.1f} GB total VRAM) ===", flush=True)
 
-    # Adaptive high-throughput sizing based on allocated GPU
-    if total_vram_gb >= 65.0:
+    # Adaptive RAM- & disk-safe sizing based on per-GPU VRAM (keeps Kaggle T4x2 fast & well under 30GB RAM / 19.5GB working quota)
+    if per_gpu_vram_gb >= 65.0:
         cfg.data.corpus_size = 2500
         cfg.data.finetune_train_size = 1500
         cfg.data.finetune_val_size = 250
@@ -125,7 +134,7 @@ def run_all() -> None:
         cfg.data.qa_eval_size = 60
         cfg.data.qa_verify_size = 100
         cfg.lora.num_epochs = 2
-    elif total_vram_gb >= 20.0:
+    elif per_gpu_vram_gb >= 20.0:
         cfg.data.corpus_size = 2000
         cfg.data.finetune_train_size = 1000
         cfg.data.finetune_val_size = 200
@@ -136,7 +145,7 @@ def run_all() -> None:
         cfg.data.qa_verify_size = 60
         cfg.lora.num_epochs = 2
     else:
-        # T4 15GB + 12.7GB RAM: statistically solid & fast (~25-35 min total)
+        # Single T4 or Kaggle T4x2 (14.6 GB/GPU, 30 GB RAM): statistically solid, RAM-safe, & fast (~20-30 min total)
         cfg.data.corpus_size = 1000
         cfg.data.finetune_train_size = 500
         cfg.data.finetune_val_size = 120
@@ -148,11 +157,11 @@ def run_all() -> None:
         cfg.lora.num_epochs = 2
 
     hw_info = {
-        "gpu_name": gpu_name,
+        "gpu_name": f"{gpu_count}x {gpu_name}" if gpu_count > 1 else gpu_name,
         "vram_gb": round(total_vram_gb, 2),
         "medgemma_model_id": cfg.model.medgemma_model_id,
         "colpali_model_id": cfg.model.colpali_model_id,
-        "precision": "BF16 (Native)" if total_vram_gb >= 65.0 else "4-bit NF4",
+        "precision": "BF16 (Native)" if per_gpu_vram_gb >= 65.0 else "GGUF Multimodal",
         "corpus_size": cfg.data.corpus_size,
         "finetune_train_size": cfg.data.finetune_train_size,
         "eval_retrieval_size": cfg.data.eval_retrieval_size,
@@ -286,6 +295,13 @@ def run_all() -> None:
     # =========================================================================
     # STAGE 4: Load google/medgemma-2-26B-A4B-it with 100% Free GPU + RAM
     # =========================================================================
+    if Path("/kaggle/working").exists():
+        # Free ~8 GB of retriever HF weights on Kaggle before downloading 16.3 GiB MedGemma Q4_K_M GGUF
+        hf_hub = Path(os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface")) / "hub"
+        for pat in ("models--vidore--*", "models--openai--clip*"):
+            for p in hf_hub.glob(pat):
+                shutil.rmtree(p, ignore_errors=True)
+        print("[Kaggle Disk Guard] Cleared Stage 2-3 retriever HF cache before Stage 4 GGUF download.", flush=True)
     print("\n[Stage 4/7] Loading google/medgemma-2-26B-A4B-it...", flush=True)
     free_memory()
     medgemma = MedGemmaEngine(

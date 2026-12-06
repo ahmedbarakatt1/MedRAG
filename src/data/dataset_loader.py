@@ -40,6 +40,15 @@ def download_mimic_cxr_kaggle(
     if env_override and Path(env_override).exists():
         return Path(env_override)
 
+    # Prefer Kaggle's read-only mounted input directory when attached (0 GB disk overhead)
+    for k_cand in (
+        Path("/kaggle/input/mimic-cxr-dataset"),
+        Path("/kaggle/input/datasets/simhadrisadaram/mimic-cxr-dataset"),
+    ):
+        if k_cand.exists():
+            print(f"[DatasetLoader] Using mounted Kaggle input dataset: {k_cand}", flush=True)
+            return k_cand
+
     import kagglehub
 
     path = Path(kagglehub.dataset_download(handle))

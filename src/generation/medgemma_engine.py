@@ -93,6 +93,7 @@ def _ensure_llama_server() -> Tuple[Path, str]:
         tar_path = Path("/tmp/llama_cpp_bin.tar.gz")
         _download_file(LLAMA_CPP_BIN_URL, tar_path)
         _extract_tar_gz(tar_path, bin_root)
+        tar_path.unlink(missing_ok=True)
         server_bin = _find_llama_server(bin_root)
         if server_bin is None:
             raise RuntimeError("llama-server binary not found after extracting archive.")
@@ -119,6 +120,7 @@ def _ensure_llama_server() -> Tuple[Path, str]:
         cudart_tar = Path("/tmp/llama_cudart.tar.gz")
         _download_file(LLAMA_CPP_CUDART_URL, cudart_tar)
         _extract_tar_gz(cudart_tar, server_bin.parent)
+        cudart_tar.unlink(missing_ok=True)
         for so in bin_root.rglob("*.so*"):
             d = str(so.parent)
             if d not in lib_dirs:
@@ -139,6 +141,7 @@ def _ensure_llama_server() -> Tuple[Path, str]:
         cudart_tar = Path("/tmp/llama_cudart.tar.gz")
         _download_file(LLAMA_CPP_CUDART_URL, cudart_tar)
         _extract_tar_gz(cudart_tar, server_bin.parent)
+        cudart_tar.unlink(missing_ok=True)
         for so in bin_root.rglob("*.so*"):
             d = str(so.parent)
             if d not in lib_dirs:
@@ -253,33 +256,46 @@ class MedGemmaEngine:
             "using official MedGemma-2-26B-A4B-it multimodal GGUF + llama.cpp CUDA backend."
         )
 
-        # Select optimal quantization for detected VRAM
-        if total_vram_gb >= 20.0:
+        # Keep large GGUF downloads off /kaggle/working's 19.5 GB quota (use /tmp when on Kaggle)
+        gguf_cache_dir = "/tmp/hf_gguf_cache" if Path("/kaggle/working").exists() else None
+        free_tmp_gb = shutil.disk_usage("/tmp").free / (1024 ** 3) if Path("/tmp").exists() else 100.0
+        n_gpus = torch.cuda.device_count() if torch.cuda.is_available() else 0
+
+        # Select optimal quantization for detected VRAM + disk headroom
+        if total_vram_gb >= 20.0 and free_tmp_gb >= 22.0:
             gguf_repo = "ggml-org/medgemma-2-26B-A4B-it-GGUF"
             gguf_file = "medgemma-2-26B-A4B-it-Q4_K_M.gguf"
-            self.quant_label = "GGUF Q4_K_M (4-bit, full GPU)"
+            self.quant_label = f"GGUF Q4_K_M (4-bit, {n_gpus}x GPU)"
         else:
             gguf_repo = "unsloth/medgemma-2-26B-A4B-it-GGUF"
             gguf_file = "medgemma-2-26B-A4B-it-UD-Q3_K_M.gguf"
-            self.quant_label = "GGUF UD-Q3_K_M (Unsloth Dynamic 3-bit MoE)"
+            self.quant_label = f"GGUF UD-Q3_K_M (Unsloth Dynamic 3-bit MoE, {n_gpus}x GPU)"
 
         mmproj_repo = "ggml-org/medgemma-2-26B-A4B-it-GGUF"
         mmproj_file = "mmproj-medgemma-2-26B-A4B-it-Q8_0.gguf"
 
-        print(f"[MedGemmaEngine] Downloading/verifying {gguf_repo}/{gguf_file}...")
-        model_path = Path(hf_hub_download(repo_id=gguf_repo, filename=gguf_file))
-        print(f"[MedGemmaEngine] Downloading/verifying {mmproj_repo}/{mmproj_file}...")
-        mmproj_path = Path(hf_hub_download(repo_id=mmproj_repo, filename=mmproj_file))
+        print(
+            f"[MedGemmaEngine] Downloading/verifying {gguf_repo}/{gguf_file} "
+            f"(free /tmp: {free_tmp_gb:.1f} GB, GPUs: {n_gpus}, total VRAM: {total_vram_gb:.1f} GB)...",
+            flush=True,
+        )
+        model_path = Path(hf_hub_download(repo_id=gguf_repo, filename=gguf_file, cache_dir=gguf_cache_dir))
+        print(f"[MedGemmaEngine] Downloading/verifying {mmproj_repo}/{mmproj_file}...", flush=True)
+        mmproj_path = Path(hf_hub_download(repo_id=mmproj_repo, filename=mmproj_file, cache_dir=gguf_cache_dir))
 
         server_bin, env_ld = _ensure_llama_server()
 
+        # On multi-GPU (e.g. Kaggle T4 x2), split layers evenly across both GPUs
+        split_args = ["--split-mode", "layer", "--tensor-split", "0.5,0.5"] if n_gpus >= 2 else []
+        ctx_len = "3072" if total_vram_gb >= 20.0 else "2048"
+
         # Explicitly disable Flash Attention on Gemma 4 / MedGemma 2 heterogeneous head_dim (256/512)
-        # to avoid Turing (sm_75 T4) kernel stalls; verify each startup with a live 25s smoke test.
+        # to avoid Turing (sm_75 T4) kernel stalls; verify each startup with a live 30s smoke test.
         attempts = [
-            ("full-gpu-nofa", ["-ngl", "99", "-c", "2048", "--flash-attn", "off", "--reasoning-budget", "0"]),
-            ("hybrid-25-nofa", ["-ngl", "25", "-c", "2048", "--flash-attn", "off", "--reasoning-budget", "0"]),
-            ("hybrid-22-minimal", ["-ngl", "22", "-c", "2048", "--flash-attn", "off"]),
-            ("hybrid-18-minimal", ["-ngl", "18", "-c", "2048", "--flash-attn", "off"]),
+            ("full-gpu-nofa", [*split_args, "-ngl", "99", "-c", ctx_len, "--flash-attn", "off", "--reasoning-budget", "0"]),
+            ("hybrid-25-nofa", [*split_args, "-ngl", "25", "-c", "2048", "--flash-attn", "off", "--reasoning-budget", "0"]),
+            ("hybrid-22-minimal", [*split_args, "-ngl", "22", "-c", "2048", "--flash-attn", "off"]),
+            ("hybrid-18-minimal", [*split_args, "-ngl", "18", "-c", "2048", "--flash-attn", "off"]),
         ]
 
         log_path = Path("/tmp/llama_medgemma_server.log")
