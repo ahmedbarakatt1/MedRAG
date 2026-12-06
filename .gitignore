@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Jupyter / Colab
+.ipynb_checkpoints/
+
+# Secrets & Credentials
+.env
+kaggle.json
+*.key
+*.pem
+
+# Large Data, Indices & Checkpoints (generated on Colab / Drive)
+data/raw/
+data/mimic_cxr/
+checkpoints/
+indices/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.faiss
+*.npy
+*.zip
+*.tar.gz
+
+# OS
+.DS_Store
+Thumbs.db
+.playwright-cli/
