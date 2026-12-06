@@ -1,24 +1,32 @@
 """Unified inference engine for google/medgemma-2-26B-A4B-it (Gemma 4 26B MoE, 4B active).
 
-Optimized for Colab Pro G4 GPU (NVIDIA RTX PRO 6000 Blackwell, 96 GB VRAM) running in
-full native BF16 with zero quantization degradation, with optional 4-bit fallback for smaller GPUs.
+Hardware-adaptive loading:
+- High-VRAM GPUs (>=65 GB, e.g., Colab Pro G4 96 GB / A100 80 GB): native BF16 via Hugging Face `transformers`.
+- Constrained GPUs (<65 GB, e.g., L4 24 GB / T4 15 GB): automatic `llama.cpp` (`llama-server`) multimodal GGUF
+  backend using official `medgemma-2-26B-A4B-it` GGUF weights + `mmproj` vision projector, cleanly quantizing
+  the fused 3D `Gemma4TextExperts` MoE tensors that `bitsandbytes` cannot quantize.
 """
 
 from __future__ import annotations
 
+import atexit
+import base64
+import gc
+import io
+import json
+import os
 import re
+import shutil
+import subprocess
+import tarfile
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import torch
 from PIL import Image
-from transformers import AutoProcessor, BitsAndBytesConfig
-
-try:
-    from transformers import AutoModelForMultimodalLM as _AutoVLM
-except ImportError:
-    from transformers import AutoModelForImageTextToText as _AutoVLM
 
 from src.retrieval.base import load_pil_rgb
 
@@ -28,19 +36,101 @@ THOUGHT_TAG_PATTERNS = [
     re.compile(r"<unused94>thought.*?<unused95>", re.DOTALL),
 ]
 
+LLAMA_CPP_RELEASE_TAG = "b13024"
+LLAMA_CPP_BIN_URL = (
+    f"https://github.com/ggml-org/llama.cpp/releases/download/{LLAMA_CPP_RELEASE_TAG}/"
+    f"llama-{LLAMA_CPP_RELEASE_TAG}-bin-ubuntu-cuda-12.8-x64.tar.gz"
+)
+LLAMA_CPP_CUDART_URL = (
+    f"https://github.com/ggml-org/llama.cpp/releases/download/{LLAMA_CPP_RELEASE_TAG}/"
+    f"cudart-llama-{LLAMA_CPP_RELEASE_TAG}-bin-ubuntu-cuda-12.8-x64.tar.gz"
+)
+
 
 def strip_reasoning_trace(text: str) -> Tuple[str, str]:
     """Separate optional Gemma 4 / MedGemma 2 reasoning trace from the clean final response."""
     reasoning_parts: List[str] = []
-    cleaned = text
+    cleaned = text or ""
     for pat in THOUGHT_TAG_PATTERNS:
         matches = pat.findall(cleaned)
         if matches:
             reasoning_parts.extend(matches)
             cleaned = pat.sub("", cleaned)
-    # Also strip trailing end-of-turn special tokens if decoded
     cleaned = re.sub(r"<end_of_turn>|<eos>|<\|turn\|>|<turn\|>", "", cleaned).strip()
     return cleaned, "\n".join(reasoning_parts).strip()
+
+
+def _download_file(url: str, dest: Path) -> Path:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists() and dest.stat().st_size > 1_000_000:
+        return dest
+    print(f"[MedGemmaEngine] Downloading {url.split('/')[-1]}...")
+    req = urllib.request.Request(url, headers={"User-Agent": "MedRAG/1.0"})
+    with urllib.request.urlopen(req, timeout=180) as resp, open(dest, "wb") as f:
+        shutil.copyfileobj(resp, f, length=1024 * 1024)
+    return dest
+
+
+def _extract_tar_gz(archive: Path, out_dir: Path) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(archive, "r:gz") as tf:
+        tf.extractall(out_dir)
+
+
+def _find_llama_server(root: Path) -> Optional[Path]:
+    for p in root.rglob("llama-server"):
+        if p.is_file():
+            os.chmod(p, 0o755)
+            return p
+    return None
+
+
+def _ensure_llama_server() -> Tuple[Path, str]:
+    """Download prebuilt Linux CUDA `llama-server` binary if not already cached."""
+    bin_root = Path("/tmp/llama_cpp_bin")
+    server_bin = _find_llama_server(bin_root)
+    if server_bin is None:
+        tar_path = Path("/tmp/llama_cpp_bin.tar.gz")
+        _download_file(LLAMA_CPP_BIN_URL, tar_path)
+        _extract_tar_gz(tar_path, bin_root)
+        server_bin = _find_llama_server(bin_root)
+        if server_bin is None:
+            raise RuntimeError("llama-server binary not found after extracting archive.")
+
+    lib_dirs = [str(server_bin.parent), "/usr/local/cuda/lib64", "/usr/lib/x86_64-linux-gnu"]
+    env_ld = ":".join(lib_dirs + ([os.environ["LD_LIBRARY_PATH"]] if os.environ.get("LD_LIBRARY_PATH") else []))
+
+    # Verify shared library dependencies; fetch cudart bundle only if any CUDA runtime lib is missing
+    probe = subprocess.run(
+        ["ldd", str(server_bin)],
+        env={**os.environ, "LD_LIBRARY_PATH": env_ld},
+        capture_output=True,
+        text=True,
+    )
+    if "not found" in probe.stdout:
+        print("[MedGemmaEngine] Fetching CUDA 12.8 runtime libs for llama-server...")
+        cudart_tar = Path("/tmp/llama_cudart.tar.gz")
+        _download_file(LLAMA_CPP_CUDART_URL, cudart_tar)
+        _extract_tar_gz(cudart_tar, server_bin.parent)
+        # Collect any nested lib dirs created by cudart archive
+        for so in bin_root.rglob("*.so*"):
+            d = str(so.parent)
+            if d not in lib_dirs:
+                lib_dirs.append(d)
+        env_ld = ":".join(lib_dirs + ([os.environ["LD_LIBRARY_PATH"]] if os.environ.get("LD_LIBRARY_PATH") else []))
+
+    return server_bin, env_ld
+
+
+def _pil_to_data_uri(pil_img: Image.Image, max_image_size: int = 512) -> str:
+    img = pil_img.convert("RGB")
+    if max(img.size) > max_image_size:
+        img = img.copy()
+        img.thumbnail((max_image_size, max_image_size), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=90)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/jpeg;base64,{b64}"
 
 
 class MedGemmaEngine:
@@ -52,74 +142,205 @@ class MedGemmaEngine:
         dtype: str = "bfloat16",
         use_4bit: bool = False,
         device_map: str = "auto",
+        gguf_port: int = 8099,
     ) -> None:
         self.model_id = model_id
-        use_bf16 = (dtype == "bfloat16") and (not torch.cuda.is_available() or torch.cuda.get_device_capability(0)[0] >= 8)
+        self.backend = "transformers"
+        self._server_proc: Optional[subprocess.Popen] = None
+        self._gguf_port = gguf_port
+        self.model = None
+        self.processor = None
+        self.quant_label = "BF16 (Native)"
+
+        use_bf16 = (dtype == "bfloat16") and (
+            not torch.cuda.is_available() or torch.cuda.get_device_capability(0)[0] >= 8
+        )
         self.dtype = torch.bfloat16 if use_bf16 else torch.float16
-        if not use_4bit and torch.cuda.is_available():
-            total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
-            if total_vram_gb < 65.0:
-                print(
-                    f"[MedGemmaEngine] Detected {total_vram_gb:.1f} GB VRAM (<65 GB needed for BF16 26B); "
-                    "auto-enabling 4-bit NF4 quantization for google/medgemma-2-26B-A4B-it."
-                )
-                use_4bit = True
-        self.use_4bit = use_4bit
 
-        print(f"[MedGemmaEngine] Loading {model_id} (dtype={dtype}, 4bit={use_4bit})...")
-        t0 = time.perf_counter()
+        total_vram_gb = (
+            torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+            if torch.cuda.is_available()
+            else 0.0
+        )
 
-        self.processor = AutoProcessor.from_pretrained(model_id)
+        # Offload retrievers on <65 GB GPUs so MedGemma gets full VRAM
+        if torch.cuda.is_available() and total_vram_gb < 65.0:
+            from src.retrieval.base import offload_all_retrievers_to_cpu
 
-        load_kwargs: Dict[str, Any] = {"device_map": device_map}
-        if use_4bit:
-            try:
-                import bitsandbytes  # noqa: F401
-            except ImportError:
-                import subprocess, sys
-                print("[MedGemmaEngine] Installing bitsandbytes for 4-bit NF4 quantization...")
-                subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-U", "bitsandbytes"])
-            load_kwargs["quantization_config"] = BitsAndBytesConfig(
-                load_in_4bit=True,
-                bnb_4bit_quant_type="nf4",
-                bnb_4bit_compute_dtype=self.dtype,
-                bnb_4bit_use_double_quant=True,
-                llm_int8_enable_fp32_cpu_offload=True,
-            )
-            if torch.cuda.is_available():
-                import os
-                total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
-                try:
-                    sys_ram_gb = (os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")) / (1024 ** 3)
-                except Exception:
-                    sys_ram_gb = 32.0
-                if total_vram_gb < 32.0:
-                    gpu_cap = max(11, int(total_vram_gb - 2))
-                    cpu_cap = max(6, int(sys_ram_gb - 5))
-                    load_kwargs["max_memory"] = {0: f"{gpu_cap}GiB", "cpu": f"{cpu_cap}GiB"}
-                    load_kwargs["offload_folder"] = "/tmp/medgemma_offload"
-                    load_kwargs["offload_state_dict"] = True
-                    load_kwargs["low_cpu_mem_usage"] = True
-                    print(f"[MedGemmaEngine] Memory budget: GPU={gpu_cap}GiB, CPU={cpu_cap}GiB (total RAM={sys_ram_gb:.1f}GB), disk offload=/tmp/medgemma_offload")
-        else:
-            load_kwargs["torch_dtype"] = self.dtype
-
-        if torch.cuda.is_available():
-            total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
-            if total_vram_gb < 65.0:
-                import gc
-                from src.retrieval.base import offload_all_retrievers_to_cpu
-                n_moved = offload_all_retrievers_to_cpu()
-                gc.collect()
-                torch.cuda.empty_cache()
-                if n_moved:
-                    print(f"[MedGemmaEngine] Offloaded {n_moved} retriever model(s) to CPU to maximize VRAM for MedGemma-2-26B.")
+            n_moved = offload_all_retrievers_to_cpu()
+            gc.collect()
             torch.cuda.empty_cache()
-        self.model = _AutoVLM.from_pretrained(model_id, **load_kwargs).eval()
+            if n_moved:
+                print(
+                    f"[MedGemmaEngine] Offloaded {n_moved} retriever model(s) to CPU to maximize VRAM for MedGemma-2-26B."
+                )
+
+        if use_4bit or (torch.cuda.is_available() and total_vram_gb < 65.0):
+            self.backend = "llama_cpp_gguf"
+            self.use_4bit = True
+            self._init_gguf_backend(total_vram_gb)
+            return
+
+        self.use_4bit = False
+        self._init_transformers_backend(model_id, device_map)
+
+    def _init_transformers_backend(self, model_id: str, device_map: str) -> None:
+        from transformers import AutoProcessor
+
+        try:
+            from transformers import AutoModelForMultimodalLM as _AutoVLM
+        except ImportError:
+            from transformers import AutoModelForImageTextToText as _AutoVLM
+
+        print(f"[MedGemmaEngine] Loading {model_id} natively in {self.dtype} via transformers...")
+        t0 = time.perf_counter()
+        self.processor = AutoProcessor.from_pretrained(model_id)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        self.model = _AutoVLM.from_pretrained(
+            model_id,
+            device_map=device_map,
+            torch_dtype=self.dtype,
+        ).eval()
         self.load_seconds = round(time.perf_counter() - t0, 2)
         if torch.cuda.is_available():
             vram_gb = torch.cuda.memory_allocated() / (1024 ** 3)
             print(f"[MedGemmaEngine] Loaded in {self.load_seconds}s | GPU VRAM allocated: {vram_gb:.2f} GB")
+
+    def _init_gguf_backend(self, total_vram_gb: float) -> None:
+        from huggingface_hub import hf_hub_download
+
+        t0 = time.perf_counter()
+        print(
+            f"[MedGemmaEngine] Detected {total_vram_gb:.1f} GB VRAM (<65 GB needed for BF16 26B MoE); "
+            "using official MedGemma-2-26B-A4B-it multimodal GGUF + llama.cpp CUDA backend."
+        )
+
+        # Select optimal quantization for detected VRAM
+        if total_vram_gb >= 20.0:
+            gguf_repo = "ggml-org/medgemma-2-26B-A4B-it-GGUF"
+            gguf_file = "medgemma-2-26B-A4B-it-Q4_K_M.gguf"
+            self.quant_label = "GGUF Q4_K_M (4-bit, full GPU)"
+        else:
+            gguf_repo = "unsloth/medgemma-2-26B-A4B-it-GGUF"
+            gguf_file = "medgemma-2-26B-A4B-it-UD-Q3_K_M.gguf"
+            self.quant_label = "GGUF UD-Q3_K_M (Unsloth Dynamic 3-bit MoE)"
+
+        mmproj_repo = "ggml-org/medgemma-2-26B-A4B-it-GGUF"
+        mmproj_file = "mmproj-medgemma-2-26B-A4B-it-Q8_0.gguf"
+
+        print(f"[MedGemmaEngine] Downloading/verifying {gguf_repo}/{gguf_file}...")
+        model_path = Path(hf_hub_download(repo_id=gguf_repo, filename=gguf_file))
+        print(f"[MedGemmaEngine] Downloading/verifying {mmproj_repo}/{mmproj_file}...")
+        mmproj_path = Path(hf_hub_download(repo_id=mmproj_repo, filename=mmproj_file))
+
+        server_bin, env_ld = _ensure_llama_server()
+
+        # Try full GPU offload first, then fall back to partial GPU offload if T4 VRAM gets tight
+        attempts = [
+            ("full-gpu", ["-ngl", "99", "-c", "3072", "-ctk", "q8_0", "-ctv", "q8_0", "-fa", "on"]),
+            ("full-gpu-nofa", ["-ngl", "99", "-c", "2048"]),
+            ("hybrid-24", ["-ngl", "24", "-c", "3072"]),
+        ]
+
+        log_path = Path("/tmp/llama_medgemma_server.log")
+        last_err = ""
+        for tag, extra_args in attempts:
+            self._stop_server()
+            cmd = [
+                str(server_bin),
+                "--model", str(model_path),
+                "--mmproj", str(mmproj_path),
+                "--host", "127.0.0.1",
+                "--port", str(self._gguf_port),
+                "-np", "1",
+                "--jinja",
+                *extra_args,
+            ]
+            print(f"[MedGemmaEngine] Starting llama-server ({tag}): {' '.join(extra_args)}")
+            log_f = open(log_path, "w", encoding="utf-8")
+            self._server_proc = subprocess.Popen(
+                cmd,
+                stdout=log_f,
+                stderr=subprocess.STDOUT,
+                env={**os.environ, "LD_LIBRARY_PATH": env_ld},
+            )
+            atexit.register(self._stop_server)
+
+            if self._wait_for_server(timeout_sec=180):
+                self.load_seconds = round(time.perf_counter() - t0, 2)
+                print(
+                    f"[MedGemmaEngine] Ready in {self.load_seconds}s | Backend: llama.cpp GGUF ({tag}, {self.quant_label})"
+                )
+                return
+
+            log_f.close()
+            tail = log_path.read_text(encoding="utf-8", errors="ignore")[-1500:]
+            last_err = f"Attempt {tag} failed:\n{tail}"
+            print(f"[MedGemmaEngine] {tag} failed to become ready; retrying fallback...")
+            self._stop_server()
+
+        raise RuntimeError(f"Failed to start MedGemma llama-server.\n{last_err}")
+
+    def _wait_for_server(self, timeout_sec: int = 180) -> bool:
+        url = f"http://127.0.0.1:{self._gguf_port}/health"
+        deadline = time.time() + timeout_sec
+        while time.time() < deadline:
+            if self._server_proc is not None and self._server_proc.poll() is not None:
+                return False
+            try:
+                with urllib.request.urlopen(url, timeout=3) as resp:
+                    if resp.status == 200:
+                        return True
+            except Exception:
+                pass
+            time.sleep(2.0)
+        return False
+
+    def _stop_server(self) -> None:
+        if self._server_proc is not None:
+            try:
+                self._server_proc.terminate()
+                self._server_proc.wait(timeout=8)
+            except Exception:
+                try:
+                    self._server_proc.kill()
+                except Exception:
+                    pass
+            self._server_proc = None
+
+    def _run_gguf_chat(
+        self,
+        messages: List[Dict[str, Any]],
+        max_new_tokens: int = 384,
+        temperature: float = 0.0,
+    ) -> Tuple[str, float]:
+        t0 = time.perf_counter()
+        payload: Dict[str, Any] = {
+            "model": "medgemma-2-26B-A4B-it",
+            "messages": messages,
+            "max_tokens": int(max_new_tokens),
+            "temperature": float(temperature),
+            "top_p": 0.9 if temperature > 0.0 else 1.0,
+            "chat_template_kwargs": {"enable_thinking": False},
+        }
+        data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self._gguf_port}/v1/chat/completions",
+            data=data,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=300) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+
+        choice = body["choices"][0]["message"]
+        raw_text = (choice.get("content") or "").strip()
+        if not raw_text and choice.get("reasoning_content"):
+            raw_text = str(choice["reasoning_content"]).strip()
+        clean_text, _ = strip_reasoning_trace(raw_text)
+        latency = round(time.perf_counter() - t0, 3)
+        return clean_text, latency
 
     def _run_messages(
         self,
@@ -140,7 +361,6 @@ class MedGemmaEngine:
             k: (v.to(target_dev) if isinstance(v, torch.Tensor) else v)
             for k, v in inputs.items()
         }
-        # Cast floating pixel values to model dtype if needed
         if "pixel_values" in inputs and isinstance(inputs["pixel_values"], torch.Tensor):
             if inputs["pixel_values"].is_floating_point():
                 inputs["pixel_values"] = inputs["pixel_values"].to(dtype=self.dtype)
@@ -171,6 +391,14 @@ class MedGemmaEngine:
         temperature: float = 0.0,
     ) -> str:
         """Text-only clinical generation (used for MIMIC-CXR-VQA synthesis & verification)."""
+        if self.backend == "llama_cpp_gguf":
+            messages = [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ]
+            text, _ = self._run_gguf_chat(messages, max_new_tokens=max_new_tokens, temperature=temperature)
+            return text
+
         messages = [
             {"role": "system", "content": [{"type": "text", "text": system_prompt}]},
             {"role": "user", "content": [{"type": "text", "text": user_prompt}]},
@@ -192,6 +420,20 @@ class MedGemmaEngine:
         if max(pil_img.size) > max_image_size:
             pil_img.thumbnail((max_image_size, max_image_size), Image.Resampling.LANCZOS)
 
+        if self.backend == "llama_cpp_gguf":
+            data_uri = _pil_to_data_uri(pil_img, max_image_size=min(max_image_size, 512))
+            messages = [
+                {"role": "system", "content": system_prompt},
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "image_url", "image_url": {"url": data_uri}},
+                        {"type": "text", "text": user_prompt},
+                    ],
+                },
+            ]
+            return self._run_gguf_chat(messages, max_new_tokens=max_new_tokens, temperature=temperature)
+
         messages = [
             {"role": "system", "content": [{"type": "text", "text": system_prompt}]},
             {
@@ -205,6 +447,9 @@ class MedGemmaEngine:
         return self._run_messages(messages, max_new_tokens=max_new_tokens, temperature=temperature)
 
     def unload(self) -> None:
-        del self.model
+        self._stop_server()
+        if self.model is not None:
+            del self.model
+            self.model = None
         if torch.cuda.is_available():
             torch.cuda.empty_cache()

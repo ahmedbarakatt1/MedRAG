@@ -293,6 +293,10 @@ def run_all() -> None:
         dtype=cfg.model.dtype,
         use_4bit=cfg.model.use_4bit_fallback,
     )
+    hw_info["precision"] = getattr(medgemma, "quant_label", hw_info["precision"])
+    hw_info["backend"] = getattr(medgemma, "backend", "transformers")
+    (results_dir / "hardware_config.json").write_text(json.dumps(hw_info, indent=2), encoding="utf-8")
+    sync_to_drive(results_dir, drive_out)
 
     # =========================================================================
     # STAGE 5: Custom MIMIC-CXR-VQA Dataset Synthesis + 4-Axis Clinical Verification
