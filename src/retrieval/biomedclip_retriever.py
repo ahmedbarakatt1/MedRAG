@@ -126,6 +126,12 @@ class BiomedCLIPRetriever(BaseRetriever):
         embs = self.encode_texts([text_a, text_b], batch_size=2)
         return float(np.dot(embs[0], embs[1]))
 
+    def move_to_cpu(self) -> None:
+        self.device = torch.device("cpu")
+        self.model = self.model.to(self.device)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
     def unload(self) -> None:
         del self.model
         if torch.cuda.is_available():

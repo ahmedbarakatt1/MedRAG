@@ -257,6 +257,12 @@ class ColPaliRetriever(BaseRetriever):
         d_embs = self.encode_images(target_images, batch_size=batch_size)
         return batched_maxsim_score(q_embs, d_embs, doc_chunk_size=128, device=self.device)
 
+    def move_to_cpu(self) -> None:
+        self.device = torch.device("cpu")
+        self.model = self.model.to(self.device, dtype=torch.float32)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
     def unload(self) -> None:
         del self.model
         if torch.cuda.is_available():

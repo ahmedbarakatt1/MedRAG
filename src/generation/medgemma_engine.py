@@ -72,15 +72,28 @@ class MedGemmaEngine:
 
         load_kwargs: Dict[str, Any] = {"device_map": device_map}
         if use_4bit:
+            try:
+                import bitsandbytes  # noqa: F401
+            except ImportError:
+                import subprocess, sys
+                print("[MedGemmaEngine] Installing bitsandbytes for 4-bit NF4 quantization...")
+                subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-U", "bitsandbytes"])
             load_kwargs["quantization_config"] = BitsAndBytesConfig(
                 load_in_4bit=True,
                 bnb_4bit_quant_type="nf4",
                 bnb_4bit_compute_dtype=self.dtype,
                 bnb_4bit_use_double_quant=True,
             )
+            if torch.cuda.is_available():
+                total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+                if total_vram_gb < 32.0:
+                    load_kwargs["max_memory"] = {0: f"{max(12, int(total_vram_gb - 2))}GiB", "cpu": "48GiB"}
+                    load_kwargs["offload_folder"] = "/tmp/medgemma_offload"
         else:
             load_kwargs["torch_dtype"] = self.dtype
 
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
         self.model = _AutoVLM.from_pretrained(model_id, **load_kwargs).eval()
         self.load_seconds = round(time.perf_counter() - t0, 2)
         if torch.cuda.is_available():
