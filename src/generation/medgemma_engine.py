@@ -95,6 +95,15 @@ class MedGemmaEngine:
             load_kwargs["torch_dtype"] = self.dtype
 
         if torch.cuda.is_available():
+            total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+            if total_vram_gb < 65.0:
+                import gc
+                from src.retrieval.base import offload_all_retrievers_to_cpu
+                n_moved = offload_all_retrievers_to_cpu()
+                gc.collect()
+                torch.cuda.empty_cache()
+                if n_moved:
+                    print(f"[MedGemmaEngine] Offloaded {n_moved} retriever model(s) to CPU to maximize VRAM for MedGemma-2-26B.")
             torch.cuda.empty_cache()
         self.model = _AutoVLM.from_pretrained(model_id, **load_kwargs).eval()
         self.load_seconds = round(time.perf_counter() - t0, 2)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import weakref
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, asdict
 from pathlib import Path
@@ -9,6 +10,21 @@ from typing import Any, Dict, List, Union
 
 import pandas as pd
 from PIL import Image
+
+_ACTIVE_RETRIEVERS: "weakref.WeakSet[BaseRetriever]" = weakref.WeakSet()
+
+
+def offload_all_retrievers_to_cpu() -> int:
+    """Move all active GPU retriever models to CPU to free VRAM before loading large VLMs."""
+    moved = 0
+    for ret in list(_ACTIVE_RETRIEVERS):
+        if hasattr(ret, "move_to_cpu"):
+            try:
+                ret.move_to_cpu()
+                moved += 1
+            except Exception:
+                pass
+    return moved
 
 
 @dataclass
@@ -41,6 +57,7 @@ class BaseRetriever(ABC):
 
     def __init__(self) -> None:
         self.corpus_df: pd.DataFrame = pd.DataFrame()
+        _ACTIVE_RETRIEVERS.add(self)
 
     @abstractmethod
     def index_corpus(self, corpus_df: pd.DataFrame, batch_size: int = 32) -> Dict[str, float]:
