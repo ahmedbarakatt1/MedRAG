@@ -73,14 +73,24 @@ class ColPaliRetriever(BaseRetriever):
         self.processor = ColPaliProcessor.from_pretrained(model_id)
         use_bf16 = self.device.type == "cuda" and torch.cuda.is_bf16_supported()
         self.model_dtype = torch.bfloat16 if use_bf16 else (torch.float16 if self.device.type == "cuda" else torch.float32)
-        base_model = ColPaliForRetrieval.from_pretrained(
-            model_id,
-            torch_dtype=self.model_dtype,
-            device_map=self.device if self.device.type == "cuda" else None,
-        )
+        total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3) if self.device.type == "cuda" else 0.0
+        load_kwargs = {"device_map": self.device if self.device.type == "cuda" else None}
+        if 0 < total_vram_gb < 20.0:
+            from transformers import BitsAndBytesConfig
+            load_kwargs["quantization_config"] = BitsAndBytesConfig(
+                load_in_4bit=True,
+                bnb_4bit_quant_type="nf4",
+                bnb_4bit_compute_dtype=self.model_dtype,
+                bnb_4bit_use_double_quant=True,
+            )
+        else:
+            load_kwargs["torch_dtype"] = self.model_dtype
+
+        base_model = ColPaliForRetrieval.from_pretrained(model_id, **load_kwargs)
         if adapter_path and Path(adapter_path).exists():
             self.model = PeftModel.from_pretrained(base_model, str(adapter_path))
-            self.model = self.model.merge_and_unload()
+            if not (0 < total_vram_gb < 20.0):
+                self.model = self.model.merge_and_unload()
         else:
             self.model = base_model
         self.model.eval()
@@ -261,7 +271,8 @@ class ColPaliRetriever(BaseRetriever):
 
     def move_to_cpu(self) -> None:
         self.device = torch.device("cpu")
-        self.model = self.model.to(self.device, dtype=torch.float32)
+        if not getattr(self.model, "is_loaded_in_4bit", False):
+            self.model = self.model.to(self.device, dtype=torch.float32)
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 

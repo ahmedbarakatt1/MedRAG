@@ -87,10 +87,20 @@ class MedGemmaEngine:
                 llm_int8_enable_fp32_cpu_offload=True,
             )
             if torch.cuda.is_available():
+                import os
                 total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+                try:
+                    sys_ram_gb = (os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")) / (1024 ** 3)
+                except Exception:
+                    sys_ram_gb = 32.0
                 if total_vram_gb < 32.0:
-                    load_kwargs["max_memory"] = {0: f"{max(11, int(total_vram_gb - 2))}GiB", "cpu": "44GiB"}
+                    gpu_cap = max(11, int(total_vram_gb - 2))
+                    cpu_cap = max(6, int(sys_ram_gb - 5))
+                    load_kwargs["max_memory"] = {0: f"{gpu_cap}GiB", "cpu": f"{cpu_cap}GiB"}
                     load_kwargs["offload_folder"] = "/tmp/medgemma_offload"
+                    load_kwargs["offload_state_dict"] = True
+                    load_kwargs["low_cpu_mem_usage"] = True
+                    print(f"[MedGemmaEngine] Memory budget: GPU={gpu_cap}GiB, CPU={cpu_cap}GiB (total RAM={sys_ram_gb:.1f}GB), disk offload=/tmp/medgemma_offload")
         else:
             load_kwargs["torch_dtype"] = self.dtype
 
