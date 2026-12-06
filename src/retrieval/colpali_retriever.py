@@ -73,24 +73,14 @@ class ColPaliRetriever(BaseRetriever):
         self.processor = ColPaliProcessor.from_pretrained(model_id)
         use_bf16 = self.device.type == "cuda" and torch.cuda.get_device_capability(0)[0] >= 8
         self.model_dtype = torch.bfloat16 if use_bf16 else (torch.float16 if self.device.type == "cuda" else torch.float32)
-        total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3) if self.device.type == "cuda" else 0.0
-        load_kwargs = {"device_map": self.device if self.device.type == "cuda" else None}
-        if 0 < total_vram_gb < 20.0:
-            from transformers import BitsAndBytesConfig
-            load_kwargs["quantization_config"] = BitsAndBytesConfig(
-                load_in_4bit=True,
-                bnb_4bit_quant_type="nf4",
-                bnb_4bit_compute_dtype=self.model_dtype,
-                bnb_4bit_use_double_quant=True,
-            )
-        else:
-            load_kwargs["torch_dtype"] = self.model_dtype
-
-        base_model = ColPaliForRetrieval.from_pretrained(model_id, **load_kwargs)
+        base_model = ColPaliForRetrieval.from_pretrained(
+            model_id,
+            torch_dtype=self.model_dtype,
+            device_map=self.device if self.device.type == "cuda" else None,
+        )
         if adapter_path and Path(adapter_path).exists():
             self.model = PeftModel.from_pretrained(base_model, str(adapter_path))
-            if not (0 < total_vram_gb < 20.0):
-                self.model = self.model.merge_and_unload()
+            self.model = self.model.merge_and_unload()
         else:
             self.model = base_model
         self.model.eval()

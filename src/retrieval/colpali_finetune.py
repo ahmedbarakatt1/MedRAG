@@ -150,37 +150,25 @@ def finetune_colpali_lora(
     use_bf16 = torch.cuda.is_available() and torch.cuda.get_device_capability(0)[0] >= 8
     amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
 
-    # Auto-adapt batch size & QLoRA for available GPU VRAM (G4 96GB / A100 80GB / L4 24GB / T4 15GB)
+    # Auto-adapt batch size for available GPU VRAM (G4 96GB / A100 80GB / L4 24GB / T4 15GB)
+    # Note: ColPali v1.3 is 2.9B (~5.8GB in FP16); using native FP16 with batch_size=2 + grad_ckpt
+    # uses ~8.1GB VRAM on 15GB T4 and avoids bitsandbytes Byte-tensor errors on embedding_proj_layer.
     eff_batch = cfg.batch_size
     eff_accum = cfg.grad_accum_steps
-    load_kwargs: Dict[str, Any] = {
-        "device_map": device if device.type == "cuda" else None,
-    }
     if 0 < total_vram_gb < 20.0:
-        try:
-            import bitsandbytes  # noqa: F401
-        except ImportError:
-            import subprocess, sys
-            print("[ColPali LoRA] Installing bitsandbytes for 4-bit QLoRA...")
-            subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-U", "bitsandbytes"])
-        from transformers import BitsAndBytesConfig
         eff_batch = 2
         eff_accum = max(1, (cfg.batch_size * cfg.grad_accum_steps) // eff_batch)
-        load_kwargs["quantization_config"] = BitsAndBytesConfig(
-            load_in_4bit=True,
-            bnb_4bit_quant_type="nf4",
-            bnb_4bit_compute_dtype=amp_dtype,
-            bnb_4bit_use_double_quant=True,
-        )
-        print(f"[ColPali LoRA] Detected {total_vram_gb:.1f} GB VRAM -> enabling 4-bit QLoRA (batch={eff_batch}, accum={eff_accum}, dtype={amp_dtype})")
-    else:
-        load_kwargs["torch_dtype"] = amp_dtype
-        if 0 < total_vram_gb < 45.0:
-            eff_batch = min(cfg.batch_size, 4)
-            eff_accum = max(1, (cfg.batch_size * cfg.grad_accum_steps) // eff_batch)
-            print(f"[ColPali LoRA] Detected {total_vram_gb:.1f} GB VRAM -> BF16 LoRA (batch={eff_batch}, accum={eff_accum})")
+        print(f"[ColPali LoRA] Detected {total_vram_gb:.1f} GB VRAM -> native {amp_dtype} LoRA (batch={eff_batch}, accum={eff_accum})")
+    elif 0 < total_vram_gb < 45.0:
+        eff_batch = min(cfg.batch_size, 4)
+        eff_accum = max(1, (cfg.batch_size * cfg.grad_accum_steps) // eff_batch)
+        print(f"[ColPali LoRA] Detected {total_vram_gb:.1f} GB VRAM -> native {amp_dtype} LoRA (batch={eff_batch}, accum={eff_accum})")
 
-    base_model = ColPaliForRetrieval.from_pretrained(model_id, **load_kwargs)
+    base_model = ColPaliForRetrieval.from_pretrained(
+        model_id,
+        torch_dtype=amp_dtype,
+        device_map=device if device.type == "cuda" else None,
+    )
 
     # Enable activation/gradient checkpointing cleanly
     if hasattr(base_model, "gradient_checkpointing_enable"):
