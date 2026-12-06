@@ -54,7 +54,7 @@ class MedGemmaEngine:
         device_map: str = "auto",
     ) -> None:
         self.model_id = model_id
-        use_bf16 = (dtype == "bfloat16") and (not torch.cuda.is_available() or torch.cuda.is_bf16_supported())
+        use_bf16 = (dtype == "bfloat16") and (not torch.cuda.is_available() or torch.cuda.get_device_capability(0)[0] >= 8)
         self.dtype = torch.bfloat16 if use_bf16 else torch.float16
         if not use_4bit and torch.cuda.is_available():
             total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)

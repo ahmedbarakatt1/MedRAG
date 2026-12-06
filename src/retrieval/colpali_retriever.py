@@ -71,7 +71,7 @@ class ColPaliRetriever(BaseRetriever):
         self.device = torch.device(device if torch.cuda.is_available() else "cpu")
 
         self.processor = ColPaliProcessor.from_pretrained(model_id)
-        use_bf16 = self.device.type == "cuda" and torch.cuda.is_bf16_supported()
+        use_bf16 = self.device.type == "cuda" and torch.cuda.get_device_capability(0)[0] >= 8
         self.model_dtype = torch.bfloat16 if use_bf16 else (torch.float16 if self.device.type == "cuda" else torch.float32)
         total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3) if self.device.type == "cuda" else 0.0
         load_kwargs = {"device_map": self.device if self.device.type == "cuda" else None}

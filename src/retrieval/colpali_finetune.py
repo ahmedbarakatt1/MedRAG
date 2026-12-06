@@ -147,7 +147,7 @@ def finetune_colpali_lora(
 
     processor = ColPaliProcessor.from_pretrained(model_id)
     total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3) if torch.cuda.is_available() else 0.0
-    use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+    use_bf16 = torch.cuda.is_available() and torch.cuda.get_device_capability(0)[0] >= 8
     amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
 
     # Auto-adapt batch size & QLoRA for available GPU VRAM (G4 96GB / A100 80GB / L4 24GB / T4 15GB)
@@ -257,6 +257,7 @@ def finetune_colpali_lora(
     best_mrr = zs_metrics["val_mrr"]
     t_start = time.perf_counter()
     global_step = 0
+    scaler = torch.amp.GradScaler("cuda", enabled=(device.type == "cuda" and amp_dtype == torch.float16))
 
     for epoch in range(1, cfg.num_epochs + 1):
         model.train()
@@ -282,14 +283,16 @@ def finetune_colpali_lora(
                 )
                 scaled_loss = loss / eff_accum
 
-            scaled_loss.backward()
+            scaler.scale(scaled_loss).backward()
             raw_loss = float(loss.item())
             running_loss += raw_loss
             n_batches += 1
 
             if step % eff_accum == 0 or step == len(loader):
+                scaler.unscale_(optimizer)
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-                optimizer.step()
+                scaler.step(optimizer)
+                scaler.update()
                 scheduler.step()
                 optimizer.zero_grad()
                 global_step += 1
