@@ -157,6 +157,12 @@ def finetune_colpali_lora(
         "device_map": device if device.type == "cuda" else None,
     }
     if 0 < total_vram_gb < 20.0:
+        try:
+            import bitsandbytes  # noqa: F401
+        except ImportError:
+            import subprocess, sys
+            print("[ColPali LoRA] Installing bitsandbytes for 4-bit QLoRA...")
+            subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-U", "bitsandbytes"])
         from transformers import BitsAndBytesConfig
         eff_batch = 2
         eff_accum = max(1, (cfg.batch_size * cfg.grad_accum_steps) // eff_batch)
