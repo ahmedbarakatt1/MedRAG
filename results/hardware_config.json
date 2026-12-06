@@ -1,0 +1,13 @@
+{
+  "gpu_name": "2x Tesla T4",
+  "vram_gb": 29.12,
+  "medgemma_model_id": "google/medgemma-2-26B-A4B-it",
+  "colpali_model_id": "vidore/colpali-v1.3-hf",
+  "precision": "GGUF Q4_K_M (4-bit, 2x GPU)",
+  "corpus_size": 1000,
+  "finetune_train_size": 500,
+  "eval_retrieval_size": 150,
+  "eval_report_size": 20,
+  "qa_eval_size": 20,
+  "backend": "llama_cpp_gguf"
+}

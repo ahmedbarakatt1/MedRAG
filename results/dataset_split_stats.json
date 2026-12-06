@@ -1,0 +1,26 @@
+{
+  "corpus": {
+    "rows": 1000,
+    "unique_patients": 1000,
+    "avg_report_words": 188.0,
+    "prior_ref_pct": 55.3
+  },
+  "finetune_train": {
+    "rows": 500,
+    "unique_patients": 500,
+    "avg_report_words": 210.4,
+    "prior_ref_pct": 60.4
+  },
+  "finetune_val": {
+    "rows": 120,
+    "unique_patients": 120,
+    "avg_report_words": 172.6,
+    "prior_ref_pct": 57.5
+  },
+  "eval_test": {
+    "rows": 150,
+    "unique_patients": 150,
+    "avg_report_words": 213.3,
+    "prior_ref_pct": 58.7
+  }
+}

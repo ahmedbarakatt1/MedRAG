@@ -1,0 +1,367 @@
+{
+  "sample_size": 40,
+  "distributions": {
+    "correctness": {
+      "counts": {
+        "Correct": 39,
+        "Incorrect": 1
+      },
+      "percentages": {
+        "Correct": 97.5,
+        "Incorrect": 2.5
+      }
+    },
+    "consistency_with_report": {
+      "counts": {
+        "Fully Consistent": 39,
+        "Partially Consistent": 1
+      },
+      "percentages": {
+        "Fully Consistent": 97.5,
+        "Partially Consistent": 2.5
+      }
+    },
+    "answer_completeness": {
+      "counts": {
+        "Complete": 39,
+        "Incomplete": 1
+      },
+      "percentages": {
+        "Complete": 97.5,
+        "Incomplete": 2.5
+      }
+    },
+    "clinical_relevance": {
+      "counts": {
+        "Essential": 39,
+        "Incorrect and Misleading": 1
+      },
+      "percentages": {
+        "Essential": 97.5,
+        "Incorrect and Misleading": 2.5
+      }
+    }
+  },
+  "details": [
+    {
+      "qa_id": "qa_00073",
+      "question_label": "Pleural Other",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00018",
+      "question_label": "Atelectasis",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00118",
+      "question_label": "Fracture",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00078",
+      "question_label": "Pleural Other",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00076",
+      "question_label": "Pleural Effusion",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00031",
+      "question_label": "No Finding",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00064",
+      "question_label": "Lung Lesion",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00141",
+      "question_label": "Edema",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00068",
+      "question_label": "Lung Lesion",
+      "correctness": "Incorrect",
+      "consistency_with_report": "Partially Consistent",
+      "answer_completeness": "Incomplete",
+      "clinical_relevance": "Incorrect and Misleading"
+    },
+    {
+      "qa_id": "qa_00082",
+      "question_label": "Pleural Effusion",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00110",
+      "question_label": "Atelectasis",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00012",
+      "question_label": "No Finding",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00036",
+      "question_label": "Pleural Effusion",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00009",
+      "question_label": "Fracture",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00019",
+      "question_label": "Pleural Other",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00056",
+      "question_label": "Cardiomegaly",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00104",
+      "question_label": "Lung Lesion",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00069",
+      "question_label": "Enlarged Cardiomediastinum",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00055",
+      "question_label": "Consolidation",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00132",
+      "question_label": "Pneumothorax",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00029",
+      "question_label": "Pneumothorax",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00127",
+      "question_label": "Pneumothorax",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00026",
+      "question_label": "Atelectasis",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00128",
+      "question_label": "heart",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00131",
+      "question_label": "No Finding",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00145",
+      "question_label": "heart",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00108",
+      "question_label": "Pleural Other",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00143",
+      "question_label": "heart",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00045",
+      "question_label": "Support Devices",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00030",
+      "question_label": "heart",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00022",
+      "question_label": "Enlarged Cardiomediastinum",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00015",
+      "question_label": "heart",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00065",
+      "question_label": "Lung Opacity",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00011",
+      "question_label": "Atelectasis",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00042",
+      "question_label": "Pneumothorax",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00146",
+      "question_label": "Pleural Effusion",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00051",
+      "question_label": "Support Devices",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00027",
+      "question_label": "Support Devices",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00004",
+      "question_label": "Pleural Other",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    },
+    {
+      "qa_id": "qa_00032",
+      "question_label": "Pleural Effusion",
+      "correctness": "Correct",
+      "consistency_with_report": "Fully Consistent",
+      "answer_completeness": "Complete",
+      "clinical_relevance": "Essential"
+    }
+  ]
+}

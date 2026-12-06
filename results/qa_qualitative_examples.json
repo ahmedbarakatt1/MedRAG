@@ -1,0 +1,554 @@
+[
+  {
+    "qa_id": "qa_00083",
+    "category": "Atelectasis",
+    "label_value": "NaN",
+    "question": "Does the patient have Atelectasis?",
+    "ground_truth_answer": "The lungs are well inflated and clear, and no atelectasis is identified in the radiograph.",
+    "models": {
+      "MedGemma-2-26B Direct": {
+        "qa_id": "qa_00083",
+        "category": "Atelectasis",
+        "label_value": "NaN",
+        "question": "Does the patient have Atelectasis?",
+        "ground_truth_answer": "The lungs are well inflated and clear, and no atelectasis is identified in the radiograph.",
+        "source_report": "['Findings: The lungs are well inflated and clear. Heart size is normal and mediastinal contours are unremarkable. No pleural effusion or pneumothorax. Osseous structures are intact. Impression: No acute cardiopulmonary process.']",
+        "answer": "No signs of atelectasis are observed on this lateral chest radiograph. The lung fields appear clear with no areas of consolidation or volume loss identified.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": null,
+        "latency_sec": 1.916
+      },
+      "MedGemma-2-26B + CLIP RAG": {
+        "qa_id": "qa_00083",
+        "category": "Atelectasis",
+        "label_value": "NaN",
+        "question": "Does the patient have Atelectasis?",
+        "ground_truth_answer": "The lungs are well inflated and clear, and no atelectasis is identified in the radiograph.",
+        "source_report": "['Findings: The lungs are well inflated and clear. Heart size is normal and mediastinal contours are unremarkable. No pleural effusion or pneumothorax. Osseous structures are intact. Impression: No acute cardiopulmonary process.']",
+        "answer": "No signs of atelectasis are observed on the radiograph. The lung fields appear clear without focal consolidation or volume loss.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.7272694706916809,
+        "latency_sec": 1.988
+      },
+      "MedGemma-2-26B + BiomedCLIP RAG": {
+        "qa_id": "qa_00083",
+        "category": "Atelectasis",
+        "label_value": "NaN",
+        "question": "Does the patient have Atelectasis?",
+        "ground_truth_answer": "The lungs are well inflated and clear, and no atelectasis is identified in the radiograph.",
+        "source_report": "['Findings: The lungs are well inflated and clear. Heart size is normal and mediastinal contours are unremarkable. No pleural effusion or pneumothorax. Osseous structures are intact. Impression: No acute cardiopulmonary process.']",
+        "answer": "No signs of atelectasis are observed on this lateral chest radiograph. The lung fields appear clear without focal opacities or volume loss.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.7146149277687073,
+        "latency_sec": 2.172
+      },
+      "MedGemma-2-26B + ColPali-ZS RAG": {
+        "qa_id": "qa_00083",
+        "category": "Atelectasis",
+        "label_value": "NaN",
+        "question": "Does the patient have Atelectasis?",
+        "ground_truth_answer": "The lungs are well inflated and clear, and no atelectasis is identified in the radiograph.",
+        "source_report": "['Findings: The lungs are well inflated and clear. Heart size is normal and mediastinal contours are unremarkable. No pleural effusion or pneumothorax. Osseous structures are intact. Impression: No acute cardiopulmonary process.']",
+        "answer": "No signs of atelectasis are observed on the lateral chest radiograph. The lungs are well-aerated and clear without focal consolidation or volume loss.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.9407191276550293,
+        "latency_sec": 2.234
+      },
+      "MedGemma-2-26B + ColPali-FT RAG": {
+        "qa_id": "qa_00083",
+        "category": "Atelectasis",
+        "label_value": "NaN",
+        "question": "Does the patient have Atelectasis?",
+        "ground_truth_answer": "The lungs are well inflated and clear, and no atelectasis is identified in the radiograph.",
+        "source_report": "['Findings: The lungs are well inflated and clear. Heart size is normal and mediastinal contours are unremarkable. No pleural effusion or pneumothorax. Osseous structures are intact. Impression: No acute cardiopulmonary process.']",
+        "answer": "No signs of atelectasis are observed on the lateral chest radiograph. The lungs are well-aerated and clear without focal consolidation or volume loss.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.941345751285553,
+        "latency_sec": 2.335
+      }
+    }
+  },
+  {
+    "qa_id": "qa_00053",
+    "category": "Lung Opacity",
+    "label_value": "NaN",
+    "question": "Can Lung Opacity be identified?",
+    "ground_truth_answer": "Streaks of atelectasis are observed at the bases and bibasilar atelectatic changes are seen. Pulmonary vascular congestion and borderline pulmonary edema are identified.",
+    "models": {
+      "MedGemma-2-26B Direct": {
+        "qa_id": "qa_00053",
+        "category": "Lung Opacity",
+        "label_value": "NaN",
+        "question": "Can Lung Opacity be identified?",
+        "ground_truth_answer": "Streaks of atelectasis are observed at the bases and bibasilar atelectatic changes are seen. Pulmonary vascular congestion and borderline pulmonary edema are identified.",
+        "source_report": "['Findings: Impression: In comparison with the earlier study of this date, there has been removal of the left chest tube with no definite pneumothorax. Little change in the appearance of the heart and lungs.', 'Findings: Impression: In comparison with the study of ___, there is little interval change. Postoperative changes are seen on the left with no evidence of pneumothorax. Bibasilar atelectatic changes are again seen with the right hemidiaphragm not as well visualized on the current study.', 'Findings: Impression: In comparison with the study of ___, there has been a left lower lobectomy with placement of a chest tube. No definite pneumothorax. There are lower lung volumes with streaks of atelectasis at the bases. The cardio mediastinal silhouette is stable and there is no evidence of vascular congestion.', 'Findings: Impression: Compared to chest radiographs ___ in ___. Pulmonary vascular congestion, borderline pulmonary edema and slight increase in mild cardiomegaly are new. Otherwise normal postoperative appearance left hemi thorax following lower lobectomy. Pleural drainage tube in place. No pneumothorax or appreciable pleural effusion.', 'Findings: Impression: Compared to chest radiographs ___ through ___. Normal postoperative appearance following left lower lobectomy, including anterior herniation of the right upper lobe. Lungs essentially clear. Heart size top-normal. No pleural abnormality.']",
+        "answer": "Lung opacity is identified in the right lung, specifically in the lower lung fields. There is also a small left pleural effusion observed.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": null,
+        "latency_sec": 1.558
+      },
+      "MedGemma-2-26B + CLIP RAG": {
+        "qa_id": "qa_00053",
+        "category": "Lung Opacity",
+        "label_value": "NaN",
+        "question": "Can Lung Opacity be identified?",
+        "ground_truth_answer": "Streaks of atelectasis are observed at the bases and bibasilar atelectatic changes are seen. Pulmonary vascular congestion and borderline pulmonary edema are identified.",
+        "source_report": "['Findings: Impression: In comparison with the earlier study of this date, there has been removal of the left chest tube with no definite pneumothorax. Little change in the appearance of the heart and lungs.', 'Findings: Impression: In comparison with the study of ___, there is little interval change. Postoperative changes are seen on the left with no evidence of pneumothorax. Bibasilar atelectatic changes are again seen with the right hemidiaphragm not as well visualized on the current study.', 'Findings: Impression: In comparison with the study of ___, there has been a left lower lobectomy with placement of a chest tube. No definite pneumothorax. There are lower lung volumes with streaks of atelectasis at the bases. The cardio mediastinal silhouette is stable and there is no evidence of vascular congestion.', 'Findings: Impression: Compared to chest radiographs ___ in ___. Pulmonary vascular congestion, borderline pulmonary edema and slight increase in mild cardiomegaly are new. Otherwise normal postoperative appearance left hemi thorax following lower lobectomy. Pleural drainage tube in place. No pneumothorax or appreciable pleural effusion.', 'Findings: Impression: Compared to chest radiographs ___ through ___. Normal postoperative appearance following left lower lobectomy, including anterior herniation of the right upper lobe. Lungs essentially clear. Heart size top-normal. No pleural abnormality.']",
+        "answer": "Lung opacity is identified in the right lung, characterized by patchy areas of increased density. No focal consolidation or pleural effusion is observed.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.7291131615638733,
+        "latency_sec": 2.058
+      },
+      "MedGemma-2-26B + BiomedCLIP RAG": {
+        "qa_id": "qa_00053",
+        "category": "Lung Opacity",
+        "label_value": "NaN",
+        "question": "Can Lung Opacity be identified?",
+        "ground_truth_answer": "Streaks of atelectasis are observed at the bases and bibasilar atelectatic changes are seen. Pulmonary vascular congestion and borderline pulmonary edema are identified.",
+        "source_report": "['Findings: Impression: In comparison with the earlier study of this date, there has been removal of the left chest tube with no definite pneumothorax. Little change in the appearance of the heart and lungs.', 'Findings: Impression: In comparison with the study of ___, there is little interval change. Postoperative changes are seen on the left with no evidence of pneumothorax. Bibasilar atelectatic changes are again seen with the right hemidiaphragm not as well visualized on the current study.', 'Findings: Impression: In comparison with the study of ___, there has been a left lower lobectomy with placement of a chest tube. No definite pneumothorax. There are lower lung volumes with streaks of atelectasis at the bases. The cardio mediastinal silhouette is stable and there is no evidence of vascular congestion.', 'Findings: Impression: Compared to chest radiographs ___ in ___. Pulmonary vascular congestion, borderline pulmonary edema and slight increase in mild cardiomegaly are new. Otherwise normal postoperative appearance left hemi thorax following lower lobectomy. Pleural drainage tube in place. No pneumothorax or appreciable pleural effusion.', 'Findings: Impression: Compared to chest radiographs ___ through ___. Normal postoperative appearance following left lower lobectomy, including anterior herniation of the right upper lobe. Lungs essentially clear. Heart size top-normal. No pleural abnormality.']",
+        "answer": "Bibasilar patchy opacities are observed in the lung fields. These findings are consistent with atelectasis, although aspiration or pneumonia are considered in the differential.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.6866694688796997,
+        "latency_sec": 2.299
+      },
+      "MedGemma-2-26B + ColPali-ZS RAG": {
+        "qa_id": "qa_00053",
+        "category": "Lung Opacity",
+        "label_value": "NaN",
+        "question": "Can Lung Opacity be identified?",
+        "ground_truth_answer": "Streaks of atelectasis are observed at the bases and bibasilar atelectatic changes are seen. Pulmonary vascular congestion and borderline pulmonary edema are identified.",
+        "source_report": "['Findings: Impression: In comparison with the earlier study of this date, there has been removal of the left chest tube with no definite pneumothorax. Little change in the appearance of the heart and lungs.', 'Findings: Impression: In comparison with the study of ___, there is little interval change. Postoperative changes are seen on the left with no evidence of pneumothorax. Bibasilar atelectatic changes are again seen with the right hemidiaphragm not as well visualized on the current study.', 'Findings: Impression: In comparison with the study of ___, there has been a left lower lobectomy with placement of a chest tube. No definite pneumothorax. There are lower lung volumes with streaks of atelectasis at the bases. The cardio mediastinal silhouette is stable and there is no evidence of vascular congestion.', 'Findings: Impression: Compared to chest radiographs ___ in ___. Pulmonary vascular congestion, borderline pulmonary edema and slight increase in mild cardiomegaly are new. Otherwise normal postoperative appearance left hemi thorax following lower lobectomy. Pleural drainage tube in place. No pneumothorax or appreciable pleural effusion.', 'Findings: Impression: Compared to chest radiographs ___ through ___. Normal postoperative appearance following left lower lobectomy, including anterior herniation of the right upper lobe. Lungs essentially clear. Heart size top-normal. No pleural abnormality.']",
+        "answer": "Mild diffuse bilateral hazy opacities are observed within the lung fields. These findings are suggestive of mild edema.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.922353982925415,
+        "latency_sec": 2.131
+      },
+      "MedGemma-2-26B + ColPali-FT RAG": {
+        "qa_id": "qa_00053",
+        "category": "Lung Opacity",
+        "label_value": "NaN",
+        "question": "Can Lung Opacity be identified?",
+        "ground_truth_answer": "Streaks of atelectasis are observed at the bases and bibasilar atelectatic changes are seen. Pulmonary vascular congestion and borderline pulmonary edema are identified.",
+        "source_report": "['Findings: Impression: In comparison with the earlier study of this date, there has been removal of the left chest tube with no definite pneumothorax. Little change in the appearance of the heart and lungs.', 'Findings: Impression: In comparison with the study of ___, there is little interval change. Postoperative changes are seen on the left with no evidence of pneumothorax. Bibasilar atelectatic changes are again seen with the right hemidiaphragm not as well visualized on the current study.', 'Findings: Impression: In comparison with the study of ___, there has been a left lower lobectomy with placement of a chest tube. No definite pneumothorax. There are lower lung volumes with streaks of atelectasis at the bases. The cardio mediastinal silhouette is stable and there is no evidence of vascular congestion.', 'Findings: Impression: Compared to chest radiographs ___ in ___. Pulmonary vascular congestion, borderline pulmonary edema and slight increase in mild cardiomegaly are new. Otherwise normal postoperative appearance left hemi thorax following lower lobectomy. Pleural drainage tube in place. No pneumothorax or appreciable pleural effusion.', 'Findings: Impression: Compared to chest radiographs ___ through ___. Normal postoperative appearance following left lower lobectomy, including anterior herniation of the right upper lobe. Lungs essentially clear. Heart size top-normal. No pleural abnormality.']",
+        "answer": "Lung opacity is identified in the right lung, specifically in the lower lung fields. No pleural effusion or pneumothorax is observed on the radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.9176995754241943,
+        "latency_sec": 2.337
+      }
+    }
+  },
+  {
+    "qa_id": "qa_00070",
+    "category": "Lung Opacity",
+    "label_value": "1.0",
+    "question": "What evidence of Lung Opacity is visible?",
+    "ground_truth_answer": "A convex, linear opacity is observed in the right lung base, which may represent an area of scarring. No focal consolidation is identified.",
+    "models": {
+      "MedGemma-2-26B Direct": {
+        "qa_id": "qa_00070",
+        "category": "Lung Opacity",
+        "label_value": "1.0",
+        "question": "What evidence of Lung Opacity is visible?",
+        "ground_truth_answer": "A convex, linear opacity is observed in the right lung base, which may represent an area of scarring. No focal consolidation is identified.",
+        "source_report": "['Findings: IMPRESSION (PFI): ___ ___ ___ 10:05 AM Normal chest radiograph. ______________________________________________________________________________ FINAL REPORT INDICATION: Two weeks of cough and pleuritic chest pain. Evaluate for acute cardiopulmonary process. COMPARISONS: Chest x-ray on ___. FINDINGS: PA and lateral chest radiographs demonstrate a normal cardiomediastinal silhouette. There is no focal consolidation, pleural effusion, or pneumothorax. A convex, linear opacity in the right lung base is stable from ___ and may represent an area of scarring. The pulmonary vasculature is normal. Impression: (PFI): ___ ___ ___ 10:05 AM Normal chest radiograph. ______________________________________________________________________________ FINAL REPORT INDICATION: Two weeks of cough and pleuritic chest pain. Evaluate for acute cardiopulmonary process. COMPARISONS: Chest x-ray on ___. FINDINGS: PA and lateral chest radiographs demonstrate a normal cardiomediastinal silhouette. There is no focal consolidation, pleural effusion, or pneumothorax. A convex, linear opacity in the right lung base is stable from ___ and may represent an area of scarring. The pulmonary vasculature is normal. IMPRESSION: No cardiopulmonary process.']",
+        "answer": "No evidence of lung opacity is observed on this lateral chest radiograph. The lung fields appear clear with no focal consolidation or infiltrates identified.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": null,
+        "latency_sec": 1.287
+      },
+      "MedGemma-2-26B + CLIP RAG": {
+        "qa_id": "qa_00070",
+        "category": "Lung Opacity",
+        "label_value": "1.0",
+        "question": "What evidence of Lung Opacity is visible?",
+        "ground_truth_answer": "A convex, linear opacity is observed in the right lung base, which may represent an area of scarring. No focal consolidation is identified.",
+        "source_report": "['Findings: IMPRESSION (PFI): ___ ___ ___ 10:05 AM Normal chest radiograph. ______________________________________________________________________________ FINAL REPORT INDICATION: Two weeks of cough and pleuritic chest pain. Evaluate for acute cardiopulmonary process. COMPARISONS: Chest x-ray on ___. FINDINGS: PA and lateral chest radiographs demonstrate a normal cardiomediastinal silhouette. There is no focal consolidation, pleural effusion, or pneumothorax. A convex, linear opacity in the right lung base is stable from ___ and may represent an area of scarring. The pulmonary vasculature is normal. Impression: (PFI): ___ ___ ___ 10:05 AM Normal chest radiograph. ______________________________________________________________________________ FINAL REPORT INDICATION: Two weeks of cough and pleuritic chest pain. Evaluate for acute cardiopulmonary process. COMPARISONS: Chest x-ray on ___. FINDINGS: PA and lateral chest radiographs demonstrate a normal cardiomediastinal silhouette. There is no focal consolidation, pleural effusion, or pneumothorax. A convex, linear opacity in the right lung base is stable from ___ and may represent an area of scarring. The pulmonary vasculature is normal. IMPRESSION: No cardiopulmonary process.']",
+        "answer": "No evidence of lung opacity is observed on this lateral chest radiograph. The lungs appear clear with no focal consolidation or infiltrates identified.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.7303432822227478,
+        "latency_sec": 2.138
+      },
+      "MedGemma-2-26B + BiomedCLIP RAG": {
+        "qa_id": "qa_00070",
+        "category": "Lung Opacity",
+        "label_value": "1.0",
+        "question": "What evidence of Lung Opacity is visible?",
+        "ground_truth_answer": "A convex, linear opacity is observed in the right lung base, which may represent an area of scarring. No focal consolidation is identified.",
+        "source_report": "['Findings: IMPRESSION (PFI): ___ ___ ___ 10:05 AM Normal chest radiograph. ______________________________________________________________________________ FINAL REPORT INDICATION: Two weeks of cough and pleuritic chest pain. Evaluate for acute cardiopulmonary process. COMPARISONS: Chest x-ray on ___. FINDINGS: PA and lateral chest radiographs demonstrate a normal cardiomediastinal silhouette. There is no focal consolidation, pleural effusion, or pneumothorax. A convex, linear opacity in the right lung base is stable from ___ and may represent an area of scarring. The pulmonary vasculature is normal. Impression: (PFI): ___ ___ ___ 10:05 AM Normal chest radiograph. ______________________________________________________________________________ FINAL REPORT INDICATION: Two weeks of cough and pleuritic chest pain. Evaluate for acute cardiopulmonary process. COMPARISONS: Chest x-ray on ___. FINDINGS: PA and lateral chest radiographs demonstrate a normal cardiomediastinal silhouette. There is no focal consolidation, pleural effusion, or pneumothorax. A convex, linear opacity in the right lung base is stable from ___ and may represent an area of scarring. The pulmonary vasculature is normal. IMPRESSION: No cardiopulmonary process.']",
+        "answer": "No focal lung opacities, consolidation, or pulmonary edema are observed on this lateral chest radiograph. The lung fields appear clear with no evidence of pleural effusion or pneumothorax.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.71327805519104,
+        "latency_sec": 2.373
+      },
+      "MedGemma-2-26B + ColPali-ZS RAG": {
+        "qa_id": "qa_00070",
+        "category": "Lung Opacity",
+        "label_value": "1.0",
+        "question": "What evidence of Lung Opacity is visible?",
+        "ground_truth_answer": "A convex, linear opacity is observed in the right lung base, which may represent an area of scarring. No focal consolidation is identified.",
+        "source_report": "['Findings: IMPRESSION (PFI): ___ ___ ___ 10:05 AM Normal chest radiograph. ______________________________________________________________________________ FINAL REPORT INDICATION: Two weeks of cough and pleuritic chest pain. Evaluate for acute cardiopulmonary process. COMPARISONS: Chest x-ray on ___. FINDINGS: PA and lateral chest radiographs demonstrate a normal cardiomediastinal silhouette. There is no focal consolidation, pleural effusion, or pneumothorax. A convex, linear opacity in the right lung base is stable from ___ and may represent an area of scarring. The pulmonary vasculature is normal. Impression: (PFI): ___ ___ ___ 10:05 AM Normal chest radiograph. ______________________________________________________________________________ FINAL REPORT INDICATION: Two weeks of cough and pleuritic chest pain. Evaluate for acute cardiopulmonary process. COMPARISONS: Chest x-ray on ___. FINDINGS: PA and lateral chest radiographs demonstrate a normal cardiomediastinal silhouette. There is no focal consolidation, pleural effusion, or pneumothorax. A convex, linear opacity in the right lung base is stable from ___ and may represent an area of scarring. The pulmonary vasculature is normal. IMPRESSION: No cardiopulmonary process.']",
+        "answer": "No focal lung opacities or consolidations are observed in the lungs. The lung fields appear clear on this lateral view.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.8940923810005188,
+        "latency_sec": 2.129
+      },
+      "MedGemma-2-26B + ColPali-FT RAG": {
+        "qa_id": "qa_00070",
+        "category": "Lung Opacity",
+        "label_value": "1.0",
+        "question": "What evidence of Lung Opacity is visible?",
+        "ground_truth_answer": "A convex, linear opacity is observed in the right lung base, which may represent an area of scarring. No focal consolidation is identified.",
+        "source_report": "['Findings: IMPRESSION (PFI): ___ ___ ___ 10:05 AM Normal chest radiograph. ______________________________________________________________________________ FINAL REPORT INDICATION: Two weeks of cough and pleuritic chest pain. Evaluate for acute cardiopulmonary process. COMPARISONS: Chest x-ray on ___. FINDINGS: PA and lateral chest radiographs demonstrate a normal cardiomediastinal silhouette. There is no focal consolidation, pleural effusion, or pneumothorax. A convex, linear opacity in the right lung base is stable from ___ and may represent an area of scarring. The pulmonary vasculature is normal. Impression: (PFI): ___ ___ ___ 10:05 AM Normal chest radiograph. ______________________________________________________________________________ FINAL REPORT INDICATION: Two weeks of cough and pleuritic chest pain. Evaluate for acute cardiopulmonary process. COMPARISONS: Chest x-ray on ___. FINDINGS: PA and lateral chest radiographs demonstrate a normal cardiomediastinal silhouette. There is no focal consolidation, pleural effusion, or pneumothorax. A convex, linear opacity in the right lung base is stable from ___ and may represent an area of scarring. The pulmonary vasculature is normal. IMPRESSION: No cardiopulmonary process.']",
+        "answer": "No focal lung opacities or consolidations are observed in the lungs. The lung fields appear clear on this lateral chest radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.8964647650718689,
+        "latency_sec": 2.215
+      }
+    }
+  },
+  {
+    "qa_id": "qa_00045",
+    "category": "Support Devices",
+    "label_value": "1.0",
+    "question": "Can any support devices be found?",
+    "ground_truth_answer": "Surgical clips project over each axillary region.",
+    "models": {
+      "MedGemma-2-26B Direct": {
+        "qa_id": "qa_00045",
+        "category": "Support Devices",
+        "label_value": "1.0",
+        "question": "Can any support devices be found?",
+        "ground_truth_answer": "Surgical clips project over each axillary region.",
+        "source_report": "['Findings: Lung volumes are low. The cardiac, mediastinal and hilar contours appear stable including stable cardiomegaly and tortuosity of the thoracic aorta. There is again mild relative elevation of the right hemidiaphragm. Calcified nodule in the right lower lobe is again visible. The lungs appear otherwise clear. There are no pleural effusions or pneumothorax. Surgical clips project over each axillary region. Impression: No evidence of acute cardiopulmonary disease.', 'Findings: Lung volumes are low. The cardiac, mediastinal and hilar contours appear stable including stable cardiomegaly and tortuosity of the thoracic aorta. There is again mild relative elevation of the right hemidiaphragm. Calcified nodule in the right lower lobe is again visible. The lungs appear otherwise clear. There are no pleural effusions or pneumothorax. Surgical clips project over each axillary region. There has been no definite change. Impression: No evidence of acute cardiopulmonary disease.', 'Findings: Impression: ', 'Findings: As compared to the previous radiograph, the right-sided pneumonia has substantially decreased in extent and severity. However, notably on the frontal radiograph, remnant opacities are seen at the right lung base. No new parenchymal opacities. Moderate cardiomegaly and minimal left pleural effusion. Unchanged right-sided and left-sided axillary clips. Impression: ', 'Findings: There is stable location and appearance of multiple discrete collections of surgical clips as seen previously. The cardio mediastinal silhouette is unchanged from prior radiograph. There is again redemonstrated moderate cardiomegaly as well as an elongated thoracic aorta as seen on lateral view, without interval changes. The bilateral hila are unchanged in appearance. There has been no interval change in the appearance of the right perihilar opacity as compared to prior radiograph. There is stable size and appearance of previously described right lower lung zone 1.2 cm nodule. There is again noted a small/minimal left pleural effusion, however more prominent on the current study is minimal tracking intrafissural fluid. There are no pneumothoraces. Impression: 1. Stable appearance of right perihilar opacity. 2. Stable small/minimal left pleural effusion, now with minimal tracking intrafissural fluid. 3. Stable right lower lung zone nodule.']",
+        "answer": "A right-sided central venous catheter is observed with the tip terminating in the superior vena cava. A right-sided chest tube is also identified in the pleural space.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": null,
+        "latency_sec": 1.399
+      },
+      "MedGemma-2-26B + CLIP RAG": {
+        "qa_id": "qa_00045",
+        "category": "Support Devices",
+        "label_value": "1.0",
+        "question": "Can any support devices be found?",
+        "ground_truth_answer": "Surgical clips project over each axillary region.",
+        "source_report": "['Findings: Lung volumes are low. The cardiac, mediastinal and hilar contours appear stable including stable cardiomegaly and tortuosity of the thoracic aorta. There is again mild relative elevation of the right hemidiaphragm. Calcified nodule in the right lower lobe is again visible. The lungs appear otherwise clear. There are no pleural effusions or pneumothorax. Surgical clips project over each axillary region. Impression: No evidence of acute cardiopulmonary disease.', 'Findings: Lung volumes are low. The cardiac, mediastinal and hilar contours appear stable including stable cardiomegaly and tortuosity of the thoracic aorta. There is again mild relative elevation of the right hemidiaphragm. Calcified nodule in the right lower lobe is again visible. The lungs appear otherwise clear. There are no pleural effusions or pneumothorax. Surgical clips project over each axillary region. There has been no definite change. Impression: No evidence of acute cardiopulmonary disease.', 'Findings: Impression: ', 'Findings: As compared to the previous radiograph, the right-sided pneumonia has substantially decreased in extent and severity. However, notably on the frontal radiograph, remnant opacities are seen at the right lung base. No new parenchymal opacities. Moderate cardiomegaly and minimal left pleural effusion. Unchanged right-sided and left-sided axillary clips. Impression: ', 'Findings: There is stable location and appearance of multiple discrete collections of surgical clips as seen previously. The cardio mediastinal silhouette is unchanged from prior radiograph. There is again redemonstrated moderate cardiomegaly as well as an elongated thoracic aorta as seen on lateral view, without interval changes. The bilateral hila are unchanged in appearance. There has been no interval change in the appearance of the right perihilar opacity as compared to prior radiograph. There is stable size and appearance of previously described right lower lung zone 1.2 cm nodule. There is again noted a small/minimal left pleural effusion, however more prominent on the current study is minimal tracking intrafissural fluid. There are no pneumothoraces. Impression: 1. Stable appearance of right perihilar opacity. 2. Stable small/minimal left pleural effusion, now with minimal tracking intrafissural fluid. 3. Stable right lower lung zone nodule.']",
+        "answer": "Multiple surgical clips are observed in the right hilar and perihilar regions. No other support devices are identified on the radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.7289585471153259,
+        "latency_sec": 2.155
+      },
+      "MedGemma-2-26B + BiomedCLIP RAG": {
+        "qa_id": "qa_00045",
+        "category": "Support Devices",
+        "label_value": "1.0",
+        "question": "Can any support devices be found?",
+        "ground_truth_answer": "Surgical clips project over each axillary region.",
+        "source_report": "['Findings: Lung volumes are low. The cardiac, mediastinal and hilar contours appear stable including stable cardiomegaly and tortuosity of the thoracic aorta. There is again mild relative elevation of the right hemidiaphragm. Calcified nodule in the right lower lobe is again visible. The lungs appear otherwise clear. There are no pleural effusions or pneumothorax. Surgical clips project over each axillary region. Impression: No evidence of acute cardiopulmonary disease.', 'Findings: Lung volumes are low. The cardiac, mediastinal and hilar contours appear stable including stable cardiomegaly and tortuosity of the thoracic aorta. There is again mild relative elevation of the right hemidiaphragm. Calcified nodule in the right lower lobe is again visible. The lungs appear otherwise clear. There are no pleural effusions or pneumothorax. Surgical clips project over each axillary region. There has been no definite change. Impression: No evidence of acute cardiopulmonary disease.', 'Findings: Impression: ', 'Findings: As compared to the previous radiograph, the right-sided pneumonia has substantially decreased in extent and severity. However, notably on the frontal radiograph, remnant opacities are seen at the right lung base. No new parenchymal opacities. Moderate cardiomegaly and minimal left pleural effusion. Unchanged right-sided and left-sided axillary clips. Impression: ', 'Findings: There is stable location and appearance of multiple discrete collections of surgical clips as seen previously. The cardio mediastinal silhouette is unchanged from prior radiograph. There is again redemonstrated moderate cardiomegaly as well as an elongated thoracic aorta as seen on lateral view, without interval changes. The bilateral hila are unchanged in appearance. There has been no interval change in the appearance of the right perihilar opacity as compared to prior radiograph. There is stable size and appearance of previously described right lower lung zone 1.2 cm nodule. There is again noted a small/minimal left pleural effusion, however more prominent on the current study is minimal tracking intrafissural fluid. There are no pneumothoraces. Impression: 1. Stable appearance of right perihilar opacity. 2. Stable small/minimal left pleural effusion, now with minimal tracking intrafissural fluid. 3. Stable right lower lung zone nodule.']",
+        "answer": "Multiple radiopaque support devices are identified within the right hemithorax, including a central venous catheter and a nasogastric tube. A right-sided chest tube is also observed.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.6931912899017334,
+        "latency_sec": 2.319
+      },
+      "MedGemma-2-26B + ColPali-ZS RAG": {
+        "qa_id": "qa_00045",
+        "category": "Support Devices",
+        "label_value": "1.0",
+        "question": "Can any support devices be found?",
+        "ground_truth_answer": "Surgical clips project over each axillary region.",
+        "source_report": "['Findings: Lung volumes are low. The cardiac, mediastinal and hilar contours appear stable including stable cardiomegaly and tortuosity of the thoracic aorta. There is again mild relative elevation of the right hemidiaphragm. Calcified nodule in the right lower lobe is again visible. The lungs appear otherwise clear. There are no pleural effusions or pneumothorax. Surgical clips project over each axillary region. Impression: No evidence of acute cardiopulmonary disease.', 'Findings: Lung volumes are low. The cardiac, mediastinal and hilar contours appear stable including stable cardiomegaly and tortuosity of the thoracic aorta. There is again mild relative elevation of the right hemidiaphragm. Calcified nodule in the right lower lobe is again visible. The lungs appear otherwise clear. There are no pleural effusions or pneumothorax. Surgical clips project over each axillary region. There has been no definite change. Impression: No evidence of acute cardiopulmonary disease.', 'Findings: Impression: ', 'Findings: As compared to the previous radiograph, the right-sided pneumonia has substantially decreased in extent and severity. However, notably on the frontal radiograph, remnant opacities are seen at the right lung base. No new parenchymal opacities. Moderate cardiomegaly and minimal left pleural effusion. Unchanged right-sided and left-sided axillary clips. Impression: ', 'Findings: There is stable location and appearance of multiple discrete collections of surgical clips as seen previously. The cardio mediastinal silhouette is unchanged from prior radiograph. There is again redemonstrated moderate cardiomegaly as well as an elongated thoracic aorta as seen on lateral view, without interval changes. The bilateral hila are unchanged in appearance. There has been no interval change in the appearance of the right perihilar opacity as compared to prior radiograph. There is stable size and appearance of previously described right lower lung zone 1.2 cm nodule. There is again noted a small/minimal left pleural effusion, however more prominent on the current study is minimal tracking intrafissural fluid. There are no pneumothoraces. Impression: 1. Stable appearance of right perihilar opacity. 2. Stable small/minimal left pleural effusion, now with minimal tracking intrafissural fluid. 3. Stable right lower lung zone nodule.']",
+        "answer": "A right-sided central venous catheter is observed with the tip terminating in the superior vena cava. No other support devices are identified on the radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.9407046437263489,
+        "latency_sec": 2.19
+      },
+      "MedGemma-2-26B + ColPali-FT RAG": {
+        "qa_id": "qa_00045",
+        "category": "Support Devices",
+        "label_value": "1.0",
+        "question": "Can any support devices be found?",
+        "ground_truth_answer": "Surgical clips project over each axillary region.",
+        "source_report": "['Findings: Lung volumes are low. The cardiac, mediastinal and hilar contours appear stable including stable cardiomegaly and tortuosity of the thoracic aorta. There is again mild relative elevation of the right hemidiaphragm. Calcified nodule in the right lower lobe is again visible. The lungs appear otherwise clear. There are no pleural effusions or pneumothorax. Surgical clips project over each axillary region. Impression: No evidence of acute cardiopulmonary disease.', 'Findings: Lung volumes are low. The cardiac, mediastinal and hilar contours appear stable including stable cardiomegaly and tortuosity of the thoracic aorta. There is again mild relative elevation of the right hemidiaphragm. Calcified nodule in the right lower lobe is again visible. The lungs appear otherwise clear. There are no pleural effusions or pneumothorax. Surgical clips project over each axillary region. There has been no definite change. Impression: No evidence of acute cardiopulmonary disease.', 'Findings: Impression: ', 'Findings: As compared to the previous radiograph, the right-sided pneumonia has substantially decreased in extent and severity. However, notably on the frontal radiograph, remnant opacities are seen at the right lung base. No new parenchymal opacities. Moderate cardiomegaly and minimal left pleural effusion. Unchanged right-sided and left-sided axillary clips. Impression: ', 'Findings: There is stable location and appearance of multiple discrete collections of surgical clips as seen previously. The cardio mediastinal silhouette is unchanged from prior radiograph. There is again redemonstrated moderate cardiomegaly as well as an elongated thoracic aorta as seen on lateral view, without interval changes. The bilateral hila are unchanged in appearance. There has been no interval change in the appearance of the right perihilar opacity as compared to prior radiograph. There is stable size and appearance of previously described right lower lung zone 1.2 cm nodule. There is again noted a small/minimal left pleural effusion, however more prominent on the current study is minimal tracking intrafissural fluid. There are no pneumothoraces. Impression: 1. Stable appearance of right perihilar opacity. 2. Stable small/minimal left pleural effusion, now with minimal tracking intrafissural fluid. 3. Stable right lower lung zone nodule.']",
+        "answer": "Multiple surgical clips are observed in the right hilar and perihilar regions. No other support devices are identified on the radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.9413325786590576,
+        "latency_sec": 2.156
+      }
+    }
+  },
+  {
+    "qa_id": "qa_00044",
+    "category": "Fracture",
+    "label_value": "NaN",
+    "question": "Is a Fracture visible?",
+    "ground_truth_answer": "No fracture is identified in the radiograph.",
+    "models": {
+      "MedGemma-2-26B Direct": {
+        "qa_id": "qa_00044",
+        "category": "Fracture",
+        "label_value": "NaN",
+        "question": "Is a Fracture visible?",
+        "ground_truth_answer": "No fracture is identified in the radiograph.",
+        "source_report": "['Findings: The cardiomediastinal contours are within normal limits. The bilateral hila are unremarkable. There is a right lower lobe opacity which is concerning for developing infection. The remainder of the lungs are clear. There is no evidence of pulmonary vascular congestion. There is no pneumothorax or pleural effusion. Impression: Right lower lobe pneumonia.']",
+        "answer": "No fractures are identified in the ribs, clavicles, or visualized portions of the thoracic spine. The bony structures appear intact without evidence of cortical disruption.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": null,
+        "latency_sec": 1.635
+      },
+      "MedGemma-2-26B + CLIP RAG": {
+        "qa_id": "qa_00044",
+        "category": "Fracture",
+        "label_value": "NaN",
+        "question": "Is a Fracture visible?",
+        "ground_truth_answer": "No fracture is identified in the radiograph.",
+        "source_report": "['Findings: The cardiomediastinal contours are within normal limits. The bilateral hila are unremarkable. There is a right lower lobe opacity which is concerning for developing infection. The remainder of the lungs are clear. There is no evidence of pulmonary vascular congestion. There is no pneumothorax or pleural effusion. Impression: Right lower lobe pneumonia.']",
+        "answer": "No fractures are observed in the visualized osseous structures of the ribs, thoracic spine, or clavicles. The imaged bony anatomy appears intact.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.7207307815551758,
+        "latency_sec": 2.139
+      },
+      "MedGemma-2-26B + BiomedCLIP RAG": {
+        "qa_id": "qa_00044",
+        "category": "Fracture",
+        "label_value": "NaN",
+        "question": "Is a Fracture visible?",
+        "ground_truth_answer": "No fracture is identified in the radiograph.",
+        "source_report": "['Findings: The cardiomediastinal contours are within normal limits. The bilateral hila are unremarkable. There is a right lower lobe opacity which is concerning for developing infection. The remainder of the lungs are clear. There is no evidence of pulmonary vascular congestion. There is no pneumothorax or pleural effusion. Impression: Right lower lobe pneumonia.']",
+        "answer": "No fractures are identified in the ribs, clavicles, or visualized portions of the spine. The bony structures appear intact without evidence of cortical disruption or displacement.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.724632740020752,
+        "latency_sec": 2.197
+      },
+      "MedGemma-2-26B + ColPali-ZS RAG": {
+        "qa_id": "qa_00044",
+        "category": "Fracture",
+        "label_value": "NaN",
+        "question": "Is a Fracture visible?",
+        "ground_truth_answer": "No fracture is identified in the radiograph.",
+        "source_report": "['Findings: The cardiomediastinal contours are within normal limits. The bilateral hila are unremarkable. There is a right lower lobe opacity which is concerning for developing infection. The remainder of the lungs are clear. There is no evidence of pulmonary vascular congestion. There is no pneumothorax or pleural effusion. Impression: Right lower lobe pneumonia.']",
+        "answer": "No fractures are identified in the ribs, clavicles, or visualized portions of the spine. The bony structures appear intact without evidence of acute cortical disruption.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.9071713089942932,
+        "latency_sec": 2.252
+      },
+      "MedGemma-2-26B + ColPali-FT RAG": {
+        "qa_id": "qa_00044",
+        "category": "Fracture",
+        "label_value": "NaN",
+        "question": "Is a Fracture visible?",
+        "ground_truth_answer": "No fracture is identified in the radiograph.",
+        "source_report": "['Findings: The cardiomediastinal contours are within normal limits. The bilateral hila are unremarkable. There is a right lower lobe opacity which is concerning for developing infection. The remainder of the lungs are clear. There is no evidence of pulmonary vascular congestion. There is no pneumothorax or pleural effusion. Impression: Right lower lobe pneumonia.']",
+        "answer": "No fractures are observed in the ribs, clavicles, or visualized portions of the spine on this radiograph. The bony structures appear intact without evidence of acute cortical disruption.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.9064450263977051,
+        "latency_sec": 2.401
+      }
+    }
+  },
+  {
+    "qa_id": "qa_00039",
+    "category": "heart",
+    "label_value": "NaN",
+    "question": "How is the size of the heart?",
+    "ground_truth_answer": "The cardiomediastinal contour is normal.",
+    "models": {
+      "MedGemma-2-26B Direct": {
+        "qa_id": "qa_00039",
+        "category": "heart",
+        "label_value": "NaN",
+        "question": "How is the size of the heart?",
+        "ground_truth_answer": "The cardiomediastinal contour is normal.",
+        "source_report": "['Findings: There is no focal consolidation, pleural effusion, pulmonary edema, or pneumothorax. The cardiomediastinal contour is normal. Impression: Normal chest radiographs.']",
+        "answer": "The heart size is within normal limits. The cardiothoracic ratio is less than 0.5, and no cardiomegaly is observed on the radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": null,
+        "latency_sec": 1.719
+      },
+      "MedGemma-2-26B + CLIP RAG": {
+        "qa_id": "qa_00039",
+        "category": "heart",
+        "label_value": "NaN",
+        "question": "How is the size of the heart?",
+        "ground_truth_answer": "The cardiomediastinal contour is normal.",
+        "source_report": "['Findings: There is no focal consolidation, pleural effusion, pulmonary edema, or pneumothorax. The cardiomediastinal contour is normal. Impression: Normal chest radiographs.']",
+        "answer": "The cardiac silhouette is within normal limits. No cardiomegaly is observed on this radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.7050753235816956,
+        "latency_sec": 1.953
+      },
+      "MedGemma-2-26B + BiomedCLIP RAG": {
+        "qa_id": "qa_00039",
+        "category": "heart",
+        "label_value": "NaN",
+        "question": "How is the size of the heart?",
+        "ground_truth_answer": "The cardiomediastinal contour is normal.",
+        "source_report": "['Findings: There is no focal consolidation, pleural effusion, pulmonary edema, or pneumothorax. The cardiomediastinal contour is normal. Impression: Normal chest radiographs.']",
+        "answer": "The heart size is normal. The cardiomediastinal silhouette is within normal limits.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.7106527090072632,
+        "latency_sec": 1.918
+      },
+      "MedGemma-2-26B + ColPali-ZS RAG": {
+        "qa_id": "qa_00039",
+        "category": "heart",
+        "label_value": "NaN",
+        "question": "How is the size of the heart?",
+        "ground_truth_answer": "The cardiomediastinal contour is normal.",
+        "source_report": "['Findings: There is no focal consolidation, pleural effusion, pulmonary edema, or pneumothorax. The cardiomediastinal contour is normal. Impression: Normal chest radiographs.']",
+        "answer": "The cardiomediastinal silhouette is within normal limits. The heart size is normal.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.9538475871086121,
+        "latency_sec": 1.942
+      },
+      "MedGemma-2-26B + ColPali-FT RAG": {
+        "qa_id": "qa_00039",
+        "category": "heart",
+        "label_value": "NaN",
+        "question": "How is the size of the heart?",
+        "ground_truth_answer": "The cardiomediastinal contour is normal.",
+        "source_report": "['Findings: There is no focal consolidation, pleural effusion, pulmonary edema, or pneumothorax. The cardiomediastinal contour is normal. Impression: Normal chest radiographs.']",
+        "answer": "The cardiomediastinal silhouette is within normal limits. The heart size is normal.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.9534061551094055,
+        "latency_sec": 1.997
+      }
+    }
+  },
+  {
+    "qa_id": "qa_00022",
+    "category": "Enlarged Cardiomediastinum",
+    "label_value": "NaN",
+    "question": "Are there indications of an enlarged Cardiomediastinum?",
+    "ground_truth_answer": "The radiograph shows a normal cardiomediastinum.",
+    "models": {
+      "MedGemma-2-26B Direct": {
+        "qa_id": "qa_00022",
+        "category": "Enlarged Cardiomediastinum",
+        "label_value": "NaN",
+        "question": "Are there indications of an enlarged Cardiomediastinum?",
+        "ground_truth_answer": "The radiograph shows a normal cardiomediastinum.",
+        "source_report": "['Findings: Impression: Normal chest radiograph.']",
+        "answer": "The cardiomediastinal silhouette is within normal limits. No evidence of cardiomegaly or mediastinal widening is observed on the radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": null,
+        "latency_sec": 1.629
+      },
+      "MedGemma-2-26B + CLIP RAG": {
+        "qa_id": "qa_00022",
+        "category": "Enlarged Cardiomediastinum",
+        "label_value": "NaN",
+        "question": "Are there indications of an enlarged Cardiomediastinum?",
+        "ground_truth_answer": "The radiograph shows a normal cardiomediastinum.",
+        "source_report": "['Findings: Impression: Normal chest radiograph.']",
+        "answer": "The cardiomediastinal silhouette is within normal limits. No signs of cardiomegaly or mediastinal enlargement are observed on the radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.7258169651031494,
+        "latency_sec": 2.165
+      },
+      "MedGemma-2-26B + BiomedCLIP RAG": {
+        "qa_id": "qa_00022",
+        "category": "Enlarged Cardiomediastinum",
+        "label_value": "NaN",
+        "question": "Are there indications of an enlarged Cardiomediastinum?",
+        "ground_truth_answer": "The radiograph shows a normal cardiomediastinum.",
+        "source_report": "['Findings: Impression: Normal chest radiograph.']",
+        "answer": "The cardiomediastinal silhouette is normal in size and configuration. No indications of cardiomegaly or mediastinal enlargement are observed on the radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.7071409225463867,
+        "latency_sec": 2.189
+      },
+      "MedGemma-2-26B + ColPali-ZS RAG": {
+        "qa_id": "qa_00022",
+        "category": "Enlarged Cardiomediastinum",
+        "label_value": "NaN",
+        "question": "Are there indications of an enlarged Cardiomediastinum?",
+        "ground_truth_answer": "The radiograph shows a normal cardiomediastinum.",
+        "source_report": "['Findings: Impression: Normal chest radiograph.']",
+        "answer": "The cardiomediastinal silhouette is normal in size and contour. No indications of cardiomegaly or mediastinal enlargement are observed on this radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.929134726524353,
+        "latency_sec": 2.272
+      },
+      "MedGemma-2-26B + ColPali-FT RAG": {
+        "qa_id": "qa_00022",
+        "category": "Enlarged Cardiomediastinum",
+        "label_value": "NaN",
+        "question": "Are there indications of an enlarged Cardiomediastinum?",
+        "ground_truth_answer": "The radiograph shows a normal cardiomediastinum.",
+        "source_report": "['Findings: Impression: Normal chest radiograph.']",
+        "answer": "The cardiomediastinal silhouette is normal in size and contour. No evidence of cardiomegaly or mediastinal enlargement is observed on the radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.9270199537277222,
+        "latency_sec": 2.339
+      }
+    }
+  },
+  {
+    "qa_id": "qa_00080",
+    "category": "heart",
+    "label_value": "1.0",
+    "question": "Is the heart size normal?",
+    "ground_truth_answer": "The heart size is normal as seen in the radiograph.",
+    "models": {
+      "MedGemma-2-26B Direct": {
+        "qa_id": "qa_00080",
+        "category": "heart",
+        "label_value": "1.0",
+        "question": "Is the heart size normal?",
+        "ground_truth_answer": "The heart size is normal as seen in the radiograph.",
+        "source_report": "['Findings: The lungs are well inflated and clear. Heart size is normal and mediastinal contours are unremarkable. No pleural effusion or pneumothorax. Osseous structures are intact. Impression: No acute cardiopulmonary process.']",
+        "answer": "The heart size is within normal limits, with the cardiothoracic ratio appearing less than 0.5. No cardiomegaly is observed on this lateral chest radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": null,
+        "latency_sec": 1.856
+      },
+      "MedGemma-2-26B + CLIP RAG": {
+        "qa_id": "qa_00080",
+        "category": "heart",
+        "label_value": "1.0",
+        "question": "Is the heart size normal?",
+        "ground_truth_answer": "The heart size is normal as seen in the radiograph.",
+        "source_report": "['Findings: The lungs are well inflated and clear. Heart size is normal and mediastinal contours are unremarkable. No pleural effusion or pneumothorax. Osseous structures are intact. Impression: No acute cardiopulmonary process.']",
+        "answer": "The cardiac silhouette is within normal limits in size. No cardiomegaly is observed on this lateral chest radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.7272694706916809,
+        "latency_sec": 2.091
+      },
+      "MedGemma-2-26B + BiomedCLIP RAG": {
+        "qa_id": "qa_00080",
+        "category": "heart",
+        "label_value": "1.0",
+        "question": "Is the heart size normal?",
+        "ground_truth_answer": "The heart size is normal as seen in the radiograph.",
+        "source_report": "['Findings: The lungs are well inflated and clear. Heart size is normal and mediastinal contours are unremarkable. No pleural effusion or pneumothorax. Osseous structures are intact. Impression: No acute cardiopulmonary process.']",
+        "answer": "The heart size is normal. The cardiomediastinal silhouette is within normal limits.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.7146149277687073,
+        "latency_sec": 1.919
+      },
+      "MedGemma-2-26B + ColPali-ZS RAG": {
+        "qa_id": "qa_00080",
+        "category": "heart",
+        "label_value": "1.0",
+        "question": "Is the heart size normal?",
+        "ground_truth_answer": "The heart size is normal as seen in the radiograph.",
+        "source_report": "['Findings: The lungs are well inflated and clear. Heart size is normal and mediastinal contours are unremarkable. No pleural effusion or pneumothorax. Osseous structures are intact. Impression: No acute cardiopulmonary process.']",
+        "answer": "The cardiomediastinal silhouette is normal in size and contour. No cardiomegaly is observed on this lateral chest radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.9407191276550293,
+        "latency_sec": 2.174
+      },
+      "MedGemma-2-26B + ColPali-FT RAG": {
+        "qa_id": "qa_00080",
+        "category": "heart",
+        "label_value": "1.0",
+        "question": "Is the heart size normal?",
+        "ground_truth_answer": "The heart size is normal as seen in the radiograph.",
+        "source_report": "['Findings: The lungs are well inflated and clear. Heart size is normal and mediastinal contours are unremarkable. No pleural effusion or pneumothorax. Osseous structures are intact. Impression: No acute cardiopulmonary process.']",
+        "answer": "The cardiomediastinal silhouette is normal in size. The heart size is within normal limits on this lateral chest radiograph.",
+        "prohibited_terms": [],
+        "retrieved_top1_score": 0.941345751285553,
+        "latency_sec": 2.195
+      }
+    }
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "CLIP-ViT-L/14": {
+    "corpus_size": 1000.0,
+    "embedding_dim": 768.0,
+    "index_seconds": 313.22
+  },
+  "BiomedCLIP": {
+    "corpus_size": 1000.0,
+    "embedding_dim": 512.0,
+    "index_seconds": 52.77
+  },
+  "ColPali-v1.3 (Zero-Shot)": {
+    "corpus_size": 1000.0,
+    "tokens_per_image": 1030.0,
+    "embedding_dim": 128.0,
+    "index_memory_mb": 251.46,
+    "index_seconds": 477.03
+  },
+  "ColPali-v1.3 (LoRA Fine-Tuned)": {
+    "corpus_size": 1000.0,
+    "tokens_per_image": 1030.0,
+    "embedding_dim": 128.0,
+    "index_memory_mb": 251.46,
+    "index_seconds": 478.14
+  }
+}
