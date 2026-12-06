@@ -55,6 +55,14 @@ class MedGemmaEngine:
     ) -> None:
         self.model_id = model_id
         self.dtype = torch.bfloat16 if dtype == "bfloat16" else torch.float16
+        if not use_4bit and torch.cuda.is_available():
+            total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+            if total_vram_gb < 65.0:
+                print(
+                    f"[MedGemmaEngine] Detected {total_vram_gb:.1f} GB VRAM (<65 GB needed for BF16 26B); "
+                    "auto-enabling 4-bit NF4 quantization for google/medgemma-2-26B-A4B-it."
+                )
+                use_4bit = True
         self.use_4bit = use_4bit
 
         print(f"[MedGemmaEngine] Loading {model_id} (dtype={dtype}, 4bit={use_4bit})...")
