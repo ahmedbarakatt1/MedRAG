@@ -213,7 +213,7 @@ def load_mimic_cxr_dataframe(
         if df.empty:
             return df
         df = df.copy()
-        # Identify text column (assignment states: "the text column is the report")
+        # Identify text column (MIMIC-CXR radiology report text)
         text_col = "text" if "text" in df.columns else next(
             (c for c in df.columns if "report" in c.lower() or "text" in c.lower()),
             None,

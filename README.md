@@ -1,6 +1,5 @@
 # MedRAG — Multi-Modal Chest X-Ray Intelligence System
 
-**DSAI 413: Multimedia Analytics — Assignment 2**  
 *Dual-Mode Chest X-Ray AI System: Structured Report Generation (`image → report`) & RAG-Based Clinical Visual Question Answering (`image + question → grounded answer`)*
 
 [![GitHub](https://img.shields.io/badge/GitHub-ahmedbarakatt1%2FMedRAG-181717?logo=github)](https://github.com/ahmedbarakatt1/MedRAG)
@@ -8,7 +7,7 @@
 [![Model](https://img.shields.io/badge/VLM-MedGemma--2--26B--A4B--it-4285F4)](https://huggingface.co/google/medgemma-2-26B-A4B-it)
 [![Retriever](https://img.shields.io/badge/Retriever-ColPali%20v1.3%20LoRA%20%2B%20BiomedCLIP-0E6B74)](https://huggingface.co/vidore/colpali-v1.3-hf)
 
-> **Research Disclaimer:** Built for academic research and educational evaluation (DSAI 413). Not intended for clinical diagnosis or patient care.
+> **Research Disclaimer:** Built for medical AI research and evaluation. Not intended for clinical diagnosis or patient care.
 
 ---
 
@@ -95,7 +94,7 @@ MedRAG/
 │   └── gradio_app.py                     # 3-tab dual-mode Gradio demo UI
 ├── docs/
 │   ├── REPORT.md                         # Full technical report (Markdown)
-│   ├── DSAI413_Assignment2_Report.docx   # Formatted Word technical report
+│   ├── MedRAG_Technical_Report.docx      # Formatted Word technical report
 │   └── DEMO_VIDEO_SCRIPT.md              # 5–15 min walkthrough recording guide
 ├── notebooks/
 │   └── MedRAG_Colab_G4_Full_Pipeline.ipynb
@@ -108,7 +107,6 @@ MedRAG/
 │   └── figures/                          # 5 charts + 3 live Gradio demo screenshots
 ├── scripts/
 │   ├── run_colab_pipeline.py             # End-to-end resumable Kaggle / Colab runner
-│   ├── build_notebook.py
 │   └── generate_docx_report.py           # Markdown → styled Word (.docx) builder
 ├── src/
 │   ├── config.py
@@ -151,6 +149,6 @@ PYTHONPATH=. python tests/test_core_pipeline.py
 
 ## Deliverables Index
 - **Technical Report (Markdown):** [`docs/REPORT.md`](docs/REPORT.md)
-- **Technical Report (Word `.docx`):** [`docs/DSAI413_Assignment2_Report.docx`](docs/DSAI413_Assignment2_Report.docx)
+- **Technical Report (Word `.docx`):** [`docs/MedRAG_Technical_Report.docx`](docs/MedRAG_Technical_Report.docx)
 - **Demo Video Walkthrough Script (5–15 min):** [`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)
 - **Custom Verified VQA Dataset (150 pairs):** [`results/custom_mimic_cxr_vqa.csv`](results/custom_mimic_cxr_vqa.csv)

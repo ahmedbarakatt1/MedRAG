@@ -1,6 +1,6 @@
 # MedRAG — 5–15 Minute Demo Video Walkthrough Script
 
-This guide helps you record a clean, well-paced **8–10 minute** walkthrough video covering every rubric item in **DSAI 413 Assignment 2**.
+This guide helps you record a clean, well-paced **8–10 minute** walkthrough video covering the full **MedRAG** architecture, benchmarks, and live dual-mode demo.
 
 ---
 

@@ -76,7 +76,7 @@ def _add_page_number_footer(section) -> None:
     footer = section.footer
     p = footer.paragraphs[0]
     p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    r1 = p.add_run("DSAI 413 Assignment 2 — MedRAG Technical Report  |  Page ")
+    r1 = p.add_run("MedRAG — Technical Report  |  Page ")
     r1.font.size = Pt(8.5)
     r1.font.color.rgb = MUTED
     fld = OxmlElement("w:fldSimple")
@@ -284,4 +284,4 @@ def build_docx(md_path: Path, out_path: Path) -> Path:
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
-    build_docx(root / "docs" / "REPORT.md", root / "docs" / "DSAI413_Assignment2_Report.docx")
+    build_docx(root / "docs" / "REPORT.md", root / "docs" / "MedRAG_Technical_Report.docx")

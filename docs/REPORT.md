@@ -1,8 +1,7 @@
-# DSAI 413 — Assignment 2 Technical Report
-## MedRAG: Multi-Modal Chest X-Ray Intelligence System (Dual-Mode: Structured Report Generation & RAG Clinical QA)
+# MedRAG — Technical Report
+## Multi-Modal Chest X-Ray Intelligence System (Dual-Mode: Structured Report Generation & RAG Clinical QA)
 
 **Author:** Ahmad Barakat (`ahmedbarakatt1`)  
-**Course:** DSAI 413 — Multimedia Analytics  
 **Repository:** https://github.com/ahmedbarakatt1/MedRAG  
 **Execution Hardware:** Kaggle **2 × NVIDIA Tesla T4** (`29.12 GB` total VRAM, `31 GB` RAM), `google/medgemma-2-26B-A4B-it` (`GGUF Q4_K_M` 4-bit + `mmproj Q8_0` vision projector via `llama.cpp` CUDA `b13024`, split 50/50 across both GPUs) + native FP16 `vidore/colpali-v1.3-hf` LoRA  
 
@@ -75,8 +74,8 @@ Because the provided Kaggle dataset (`simhadrisadaram/mimic-cxr-dataset`) stores
 | **`google/medgemma-2-26B-A4B-it`** | Gemma 4 26B MoE VLM (4B active params/token) | Multimodal clinical generator (Mode 1 & Mode 2) + VQA synthesizer/verifier | Stores ~44 GB of routed MoE experts in fused 3D `Gemma4TextExperts` tensors that `bitsandbytes` `Linear4bit` cannot quantize. Solved via hardware-adaptive `MedGemmaEngine`: native BF16 on $\ge 65$ GB GPUs (G4/A100) and official **`ggml-org/medgemma-2-26B-A4B-it-GGUF` (`Q4_K_M`, 16.34 GiB) + `mmproj-Q8_0` (0.75 GiB)** via `llama.cpp` CUDA `b13024` split 50/50 across 2×T4 (`--flash-attn off` for Turing `sm_75` + Gemma 4 heterogeneous `head_dim=256/512`), achieving **0.46s** warm latency and **1.7–8.1s** end-to-end multimodal inference. |
 | **`microsoft/BiomedCLIP`** | PubMedBERT-256 + ViT-B/16 (512-d) | Biomedical dual-encoder retriever | Pre-trained on 15M biomedical pairs (PMC-15M); fastest query latency (`51.3 ms/query`), strongest zero-shot medical retrieval (`R@10=0.1467`). |
 | **`openai/clip-vit-large-patch14-336`** | General-domain ViT-L/14 (768-d) | General CLIP baseline | Higher resolution (`336px`) captures gross opacities well, but 77-token text cap and non-medical pretraining limit fine clinical phrasing. |
-| **`vidore/colpali-v1.3-hf` (Zero-Shot)** | PaliGemma-3B multi-vector late interaction (1,030 × 128-d/image) | Mandatory ColPali zero-shot baseline | Fine-grained patch-to-token MaxSim interaction, but ViDoRe PDF pre-training creates a sharp domain gap on grayscale radiographs (`R@1=0.0000`). |
-| **`vidore/colpali-v1.3-hf` (LoRA Fine-Tuned)** | LoRA ($r=16, \alpha=32$, `6.71M / 2.93B = 0.23%` trainable params) | Mandatory domain-adapted ColPali | Trained for 2 epochs on 500 patient-disjoint MIMIC-CXR pairs with symmetric length-normalized MaxSim InfoNCE loss in native FP16 (`q_proj, k_proj, v_proj, o_proj, embedding_proj_layer`). Lifted unseen test `MRR@10` by **+24.7%** (`0.0287 → 0.0358`) and `R@1` from `0.0000 → 0.0133`. |
+| **`vidore/colpali-v1.3-hf` (Zero-Shot)** | PaliGemma-3B multi-vector late interaction (1,030 × 128-d/image) | ColPali zero-shot baseline | Fine-grained patch-to-token MaxSim interaction, but ViDoRe PDF pre-training creates a sharp domain gap on grayscale radiographs (`R@1=0.0000`). |
+| **`vidore/colpali-v1.3-hf` (LoRA Fine-Tuned)** | LoRA ($r=16, \alpha=32$, `6.71M / 2.93B = 0.23%` trainable params) | Domain-adapted ColPali retriever | Trained for 2 epochs on 500 patient-disjoint MIMIC-CXR pairs with symmetric length-normalized MaxSim InfoNCE loss in native FP16 (`q_proj, k_proj, v_proj, o_proj, embedding_proj_layer`). Lifted unseen test `MRR@10` by **+24.7%** (`0.0287 → 0.0358`) and `R@1` from `0.0000 → 0.0133`. |
 
 ---
 
@@ -168,7 +167,7 @@ Our 3-tab Gradio application (`app/gradio_app.py`) cleanly separates **Mode 1: R
 1. **RAG Context-Copying / Hallucination Risk (Device Drift):** As demonstrated in Case Study A, when visually similar ICU reference reports contain specific support-device measurements (e.g., *"ET tube 4.6 cm above the carina"*), RAG can induce device hallucination unless the VLM is explicitly trained or constrained with visual-grounding verification. Adding a post-generation device/entity visual cross-check or contrastive decoding between image+RAG and RAG-only logits is a high-value next step.
 2. **Multi-Study Concatenation in Kaggle `simhadrisadaram/mimic-cxr-dataset`:** Several rows in this Kaggle mirror bundle multiple longitudinal reports for one subject into a list-formatted `text` field, inflating ground-truth length and depressing Mode 1 n-gram BLEU. Splitting and aligning individual study impressions via PhysioNet `study_id` metadata would yield even cleaner per-study ground truth.
 3. **ColPali Fine-Tuning Scale:** Our 500-pair, 2-epoch LoRA run proved clear domain-adaptation gains (+24.7% test `MRR@10`, +20.0% Mode 2 Clinical F1 over ColPali Zero-Shot), but scaling to 10,000+ MIMIC-CXR pairs with hard-negative pathology mining (e.g., pleural effusion vs consolidation vs edema) on multi-GPU A100/H100 hardware would allow ColPali's spatial patch-level MaxSim to surpass pooled single-vector BiomedCLIP.
-4. **4-Bit GGUF Quantization vs Native BF16:** Running `google/medgemma-2-26B-A4B-it` in `Q4_K_M` GGUF across `2 × Tesla T4` enabled fast, fully reproducible end-to-end execution under free/student GPU limits; benchmarking against unquantized BF16 on an 80–96 GB GPU (A100/G4) would quantify any subtle quantization delta on fine-grained radiographic findings (small pneumothoraces, subtle nodules).
+4. **4-Bit GGUF Quantization vs Native BF16:** Running `google/medgemma-2-26B-A4B-it` in `Q4_K_M` GGUF across `2 × Tesla T4` enabled fast, fully reproducible end-to-end execution under constrained GPU memory; benchmarking against unquantized BF16 on an 80–96 GB GPU (A100/G4) would quantify any subtle quantization delta on fine-grained radiographic findings (small pneumothoraces, subtle nodules).
 5. **Clinical Safety Disclaimer:** MedRAG is strictly a research and educational prototype and is **not** cleared for clinical diagnosis or patient care.
 
 ---
