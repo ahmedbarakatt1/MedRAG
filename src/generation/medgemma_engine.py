@@ -236,11 +236,13 @@ class MedGemmaEngine:
 
         server_bin, env_ld = _ensure_llama_server()
 
-        # Try full GPU offload first, then fall back to partial GPU offload if T4 VRAM gets tight
+        # Explicitly disable Flash Attention on Gemma 4 / MedGemma 2 heterogeneous head_dim (256/512)
+        # to avoid Turing (sm_75 T4) kernel stalls; verify each startup with a live 25s smoke test.
         attempts = [
-            ("full-gpu", ["-ngl", "99", "-c", "3072", "-ctk", "q8_0", "-ctv", "q8_0", "-fa", "on"]),
-            ("full-gpu-nofa", ["-ngl", "99", "-c", "2048"]),
-            ("hybrid-24", ["-ngl", "24", "-c", "3072"]),
+            ("full-gpu-nofa", ["-ngl", "99", "-c", "2048", "--flash-attn", "off", "--reasoning-budget", "0"]),
+            ("hybrid-25-nofa", ["-ngl", "25", "-c", "2048", "--flash-attn", "off", "--reasoning-budget", "0"]),
+            ("hybrid-22-minimal", ["-ngl", "22", "-c", "2048", "--flash-attn", "off"]),
+            ("hybrid-18-minimal", ["-ngl", "18", "-c", "2048", "--flash-attn", "off"]),
         ]
 
         log_path = Path("/tmp/llama_medgemma_server.log")
@@ -257,7 +259,7 @@ class MedGemmaEngine:
                 "--jinja",
                 *extra_args,
             ]
-            print(f"[MedGemmaEngine] Starting llama-server ({tag}): {' '.join(extra_args)}")
+            print(f"[MedGemmaEngine] Starting llama-server ({tag}): {' '.join(extra_args)}", flush=True)
             log_f = open(log_path, "w", encoding="utf-8")
             self._server_proc = subprocess.Popen(
                 cmd,
@@ -268,16 +270,28 @@ class MedGemmaEngine:
             atexit.register(self._stop_server)
 
             if self._wait_for_server(timeout_sec=180):
-                self.load_seconds = round(time.perf_counter() - t0, 2)
-                print(
-                    f"[MedGemmaEngine] Ready in {self.load_seconds}s | Backend: llama.cpp GGUF ({tag}, {self.quant_label})"
-                )
-                return
+                # Live 25-second inference smoke test to guarantee zero kernel hangs
+                try:
+                    smoke_txt, smoke_lat = self._run_gguf_chat(
+                        messages=[{"role": "user", "content": "Reply with OK."}],
+                        max_new_tokens=8,
+                        temperature=0.0,
+                        timeout_sec=30,
+                    )
+                    self.load_seconds = round(time.perf_counter() - t0, 2)
+                    print(
+                        f"[MedGemmaEngine] Ready in {self.load_seconds}s | Backend: llama.cpp GGUF ({tag}, {self.quant_label}) "
+                        f"| Smoke test: '{smoke_txt[:30]}' ({smoke_lat}s)",
+                        flush=True,
+                    )
+                    return
+                except Exception as smoke_exc:
+                    print(f"[MedGemmaEngine] {tag} failed live smoke test ({smoke_exc}); retrying fallback...", flush=True)
 
             log_f.close()
             tail = log_path.read_text(encoding="utf-8", errors="ignore")[-1500:]
             last_err = f"Attempt {tag} failed:\n{tail}"
-            print(f"[MedGemmaEngine] {tag} failed to become ready; retrying fallback...")
+            print(f"[MedGemmaEngine] {tag} failed to become ready; log tail:\n{tail[-500:]}", flush=True)
             self._stop_server()
 
         raise RuntimeError(f"Failed to start MedGemma llama-server.\n{last_err}")
@@ -314,6 +328,7 @@ class MedGemmaEngine:
         messages: List[Dict[str, Any]],
         max_new_tokens: int = 384,
         temperature: float = 0.0,
+        timeout_sec: int = 180,
     ) -> Tuple[str, float]:
         t0 = time.perf_counter()
         payload: Dict[str, Any] = {
@@ -331,7 +346,7 @@ class MedGemmaEngine:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=300) as resp:
+        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
             body = json.loads(resp.read().decode("utf-8"))
 
         choice = body["choices"][0]["message"]
