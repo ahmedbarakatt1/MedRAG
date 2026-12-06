@@ -54,7 +54,8 @@ class MedGemmaEngine:
         device_map: str = "auto",
     ) -> None:
         self.model_id = model_id
-        self.dtype = torch.bfloat16 if dtype == "bfloat16" else torch.float16
+        use_bf16 = (dtype == "bfloat16") and (not torch.cuda.is_available() or torch.cuda.is_bf16_supported())
+        self.dtype = torch.bfloat16 if use_bf16 else torch.float16
         if not use_4bit and torch.cuda.is_available():
             total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
             if total_vram_gb < 65.0:
@@ -83,11 +84,12 @@ class MedGemmaEngine:
                 bnb_4bit_quant_type="nf4",
                 bnb_4bit_compute_dtype=self.dtype,
                 bnb_4bit_use_double_quant=True,
+                llm_int8_enable_fp32_cpu_offload=True,
             )
             if torch.cuda.is_available():
                 total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
                 if total_vram_gb < 32.0:
-                    load_kwargs["max_memory"] = {0: f"{max(12, int(total_vram_gb - 2))}GiB", "cpu": "48GiB"}
+                    load_kwargs["max_memory"] = {0: f"{max(11, int(total_vram_gb - 2))}GiB", "cpu": "44GiB"}
                     load_kwargs["offload_folder"] = "/tmp/medgemma_offload"
         else:
             load_kwargs["torch_dtype"] = self.dtype

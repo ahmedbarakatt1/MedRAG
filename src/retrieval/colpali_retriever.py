@@ -71,9 +71,11 @@ class ColPaliRetriever(BaseRetriever):
         self.device = torch.device(device if torch.cuda.is_available() else "cpu")
 
         self.processor = ColPaliProcessor.from_pretrained(model_id)
+        use_bf16 = self.device.type == "cuda" and torch.cuda.is_bf16_supported()
+        self.model_dtype = torch.bfloat16 if use_bf16 else (torch.float16 if self.device.type == "cuda" else torch.float32)
         base_model = ColPaliForRetrieval.from_pretrained(
             model_id,
-            torch_dtype=torch.bfloat16 if self.device.type == "cuda" else torch.float32,
+            torch_dtype=self.model_dtype,
             device_map=self.device if self.device.type == "cuda" else None,
         )
         if adapter_path and Path(adapter_path).exists():

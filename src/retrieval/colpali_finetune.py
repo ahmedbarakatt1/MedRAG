@@ -146,18 +146,45 @@ def finetune_colpali_lora(
     device = torch.device(device_str if torch.cuda.is_available() else "cpu")
 
     processor = ColPaliProcessor.from_pretrained(model_id)
-    base_model = ColPaliForRetrieval.from_pretrained(
-        model_id,
-        torch_dtype=torch.bfloat16,
-        device_map=device if device.type == "cuda" else None,
-    )
+    total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3) if torch.cuda.is_available() else 0.0
+    use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+    amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
 
-    # Enable gradient checkpointing for extra VRAM headroom if supported
+    # Auto-adapt batch size & QLoRA for available GPU VRAM (G4 96GB / A100 80GB / L4 24GB / T4 15GB)
+    eff_batch = cfg.batch_size
+    eff_accum = cfg.grad_accum_steps
+    load_kwargs: Dict[str, Any] = {
+        "device_map": device if device.type == "cuda" else None,
+    }
+    if 0 < total_vram_gb < 20.0:
+        from transformers import BitsAndBytesConfig
+        eff_batch = 2
+        eff_accum = max(1, (cfg.batch_size * cfg.grad_accum_steps) // eff_batch)
+        load_kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=amp_dtype,
+            bnb_4bit_use_double_quant=True,
+        )
+        print(f"[ColPali LoRA] Detected {total_vram_gb:.1f} GB VRAM -> enabling 4-bit QLoRA (batch={eff_batch}, accum={eff_accum}, dtype={amp_dtype})")
+    else:
+        load_kwargs["torch_dtype"] = amp_dtype
+        if 0 < total_vram_gb < 45.0:
+            eff_batch = min(cfg.batch_size, 4)
+            eff_accum = max(1, (cfg.batch_size * cfg.grad_accum_steps) // eff_batch)
+            print(f"[ColPali LoRA] Detected {total_vram_gb:.1f} GB VRAM -> BF16 LoRA (batch={eff_batch}, accum={eff_accum})")
+
+    base_model = ColPaliForRetrieval.from_pretrained(model_id, **load_kwargs)
+
+    # Enable activation/gradient checkpointing cleanly
     if hasattr(base_model, "gradient_checkpointing_enable"):
         try:
-            base_model.gradient_checkpointing_enable()
+            base_model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
         except Exception:
-            pass
+            try:
+                base_model.gradient_checkpointing_enable()
+            except Exception:
+                pass
 
     # Dynamically verify target modules exist
     available_linear_names = {
@@ -205,7 +232,7 @@ def finetune_colpali_lora(
 
     loader = DataLoader(
         dataset,
-        batch_size=cfg.batch_size,
+        batch_size=eff_batch,
         shuffle=True,
         drop_last=True,
         collate_fn=_collate,
@@ -217,7 +244,7 @@ def finetune_colpali_lora(
         lr=cfg.learning_rate,
         weight_decay=cfg.weight_decay,
     )
-    total_opt_steps = max(1, math.ceil(len(loader) / cfg.grad_accum_steps) * cfg.num_epochs)
+    total_opt_steps = max(1, math.ceil(len(loader) / eff_accum) * cfg.num_epochs)
     warmup_steps = max(1, int(total_opt_steps * cfg.warmup_ratio))
     scheduler = get_cosine_schedule_with_warmup(optimizer, warmup_steps, total_opt_steps)
 
@@ -239,7 +266,7 @@ def finetune_colpali_lora(
                 txt_in["input_ids"] = txt_in["input_ids"][:, :cfg.max_text_length]
                 txt_in["attention_mask"] = txt_in["attention_mask"][:, :cfg.max_text_length]
 
-            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+            with torch.amp.autocast("cuda", dtype=amp_dtype):
                 img_out = model(**img_in)
                 txt_out = model(**txt_in)
                 doc_embs = F.normalize(img_out.embeddings, p=2, dim=-1)
@@ -247,14 +274,14 @@ def finetune_colpali_lora(
                 loss = symmetric_maxsim_infonce_loss(
                     qry_embs, txt_in["attention_mask"], doc_embs, temperature=cfg.temperature
                 )
-                scaled_loss = loss / cfg.grad_accum_steps
+                scaled_loss = loss / eff_accum
 
             scaled_loss.backward()
             raw_loss = float(loss.item())
             running_loss += raw_loss
             n_batches += 1
 
-            if step % cfg.grad_accum_steps == 0 or step == len(loader):
+            if step % eff_accum == 0 or step == len(loader):
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 optimizer.step()
                 scheduler.step()
