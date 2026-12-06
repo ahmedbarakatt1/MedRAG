@@ -93,6 +93,23 @@ def run_all() -> None:
         drive_out = Path("/content/MedRAG_Results")
     drive_out.mkdir(parents=True, exist_ok=True)
 
+    # Restore any previously checkpointed stage artifacts from Google Drive for seamless resume
+    for fname in (
+        "retrieval_benchmark.json",
+        "index_stats.json",
+        "precomputed_report_hits.json",
+        "colpali_training_history.json",
+        "custom_mimic_cxr_vqa.csv",
+        "qa_verification_summary.json",
+        "report_predictions_raw.json",
+        "qa_predictions_raw.json",
+    ):
+        src_f = drive_out / fname
+        dst_f = results_dir / fname
+        if src_f.exists() and not dst_f.exists():
+            shutil.copy2(src_f, dst_f)
+            print(f"[Resume] Restored {fname} from Drive", flush=True)
+
     total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3) if torch.cuda.is_available() else 0.0
     gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
     print(f"=== MedRAG End-to-End Pipeline | GPU: {gpu_name} ({total_vram_gb:.1f} GB VRAM) ===", flush=True)
