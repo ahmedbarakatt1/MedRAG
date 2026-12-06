@@ -319,7 +319,7 @@ def run_all() -> None:
     # =========================================================================
     qa_csv = results_dir / "custom_mimic_cxr_vqa.csv"
     qa_ver_file = results_dir / "qa_verification_summary.json"
-    if qa_csv.exists() and len(pd.read_csv(qa_csv)) >= 50:
+    if qa_csv.exists() and len(pd.read_csv(qa_csv)) >= 100:
         print("\n[Stage 5/7] Loading cached custom MIMIC-CXR-VQA dataset...", flush=True)
         qa_df = pd.read_csv(qa_csv)
     else:

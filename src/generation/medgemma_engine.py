@@ -287,15 +287,16 @@ class MedGemmaEngine:
 
         # On multi-GPU (e.g. Kaggle T4 x2), split layers evenly across both GPUs
         split_args = ["--split-mode", "layer", "--tensor-split", "0.5,0.5"] if n_gpus >= 2 else []
-        ctx_len = "3072" if total_vram_gb >= 20.0 else "2048"
+        ctx_len = "4096" if total_vram_gb >= 20.0 else "3072"
 
         # Explicitly disable Flash Attention on Gemma 4 / MedGemma 2 heterogeneous head_dim (256/512)
-        # to avoid Turing (sm_75 T4) kernel stalls; verify each startup with a live 30s smoke test.
+        # to avoid Turing (sm_75 T4) kernel stalls; avoid --reasoning-budget 0 (stalls b13024 on Gemma 4).
+        # Verify each startup with a live 30s smoke test.
         attempts = [
-            ("full-gpu-nofa", [*split_args, "-ngl", "99", "-c", ctx_len, "--flash-attn", "off", "--reasoning-budget", "0"]),
-            ("hybrid-25-nofa", [*split_args, "-ngl", "25", "-c", "2048", "--flash-attn", "off", "--reasoning-budget", "0"]),
-            ("hybrid-22-minimal", [*split_args, "-ngl", "22", "-c", "2048", "--flash-attn", "off"]),
-            ("hybrid-18-minimal", [*split_args, "-ngl", "18", "-c", "2048", "--flash-attn", "off"]),
+            ("full-gpu-4k", [*split_args, "-ngl", "99", "-c", ctx_len, "--flash-attn", "off"]),
+            ("hybrid-25-4k", [*split_args, "-ngl", "25", "-c", ctx_len, "--flash-attn", "off"]),
+            ("hybrid-22-4k", [*split_args, "-ngl", "22", "-c", ctx_len, "--flash-attn", "off"]),
+            ("hybrid-18-3k", [*split_args, "-ngl", "18", "-c", "3072", "--flash-attn", "off"]),
         ]
 
         log_path = Path("/tmp/llama_medgemma_server.log")
@@ -384,23 +385,62 @@ class MedGemmaEngine:
         timeout_sec: int = 180,
     ) -> Tuple[str, float]:
         t0 = time.perf_counter()
-        payload: Dict[str, Any] = {
-            "model": "medgemma-2-26B-A4B-it",
-            "messages": messages,
-            "max_tokens": int(max_new_tokens),
-            "temperature": float(temperature),
-            "top_p": 0.9 if temperature > 0.0 else 1.0,
-            "chat_template_kwargs": {"enable_thinking": False},
-        }
-        data = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(
-            f"http://127.0.0.1:{self._gguf_port}/v1/chat/completions",
-            data=data,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
+
+        def _truncate_msgs(msgs: List[Dict[str, Any]], max_chars: int) -> List[Dict[str, Any]]:
+            out = []
+            for m in msgs:
+                c = m.get("content")
+                if isinstance(c, str) and len(c) > max_chars:
+                    out.append({**m, "content": c[:max_chars] + "\n[truncated for context window]"})
+                elif isinstance(c, list):
+                    new_parts = []
+                    for part in c:
+                        if part.get("type") == "text" and len(part.get("text", "")) > max_chars:
+                            new_parts.append({**part, "text": part["text"][:max_chars] + "\n[truncated]"})
+                        else:
+                            new_parts.append(part)
+                    out.append({**m, "content": new_parts})
+                else:
+                    out.append(m)
+            return out
+
+        body = None
+        last_http_err = None
+        for char_limit in (None, 4500, 2600, 1500):
+            cur_msgs = messages if char_limit is None else _truncate_msgs(messages, char_limit)
+            payload: Dict[str, Any] = {
+                "model": "medgemma-2-26B-A4B-it",
+                "messages": cur_msgs,
+                "max_tokens": int(max_new_tokens),
+                "temperature": float(temperature),
+                "top_p": 0.9 if temperature > 0.0 else 1.0,
+                "chat_template_kwargs": {"enable_thinking": False},
+            }
+            data = json.dumps(payload).encode("utf-8")
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{self._gguf_port}/v1/chat/completions",
+                data=data,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as exc:
+                err_body = ""
+                try:
+                    err_body = exc.read().decode("utf-8", errors="ignore")[:300]
+                except Exception:
+                    pass
+                last_http_err = f"HTTP {exc.code}: {err_body}"
+                if exc.code == 400 and char_limit != 1500:
+                    print(f"[MedGemmaEngine] HTTP 400 ({err_body[:120]}); retrying with trimmed prompt...", flush=True)
+                    continue
+                raise RuntimeError(f"llama-server request failed: {last_http_err}") from exc
+
+        if body is None:
+            raise RuntimeError(f"llama-server request failed after retries: {last_http_err}")
 
         choice = body["choices"][0]["message"]
         raw_text = (choice.get("content") or "").strip()
