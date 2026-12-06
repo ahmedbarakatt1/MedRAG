@@ -64,17 +64,23 @@ def _parse_image_field(raw_val: object) -> Optional[str]:
 
 
 def _find_image_root(dataset_root: Path, sample_rel_paths: List[str]) -> Path:
-    """Locate the base directory under dataset_root that resolves relative image paths."""
+    """Locate the base directory under dataset_root (shallow depth<=2 scan, fast on FUSE mounts)."""
     candidates = [dataset_root]
-    for sub in dataset_root.rglob("*"):
-        if sub.is_dir() and sub.name in {
-            "official_data_iccv_final",
-            "files",
-            "images",
-            "mimic-cxr-jpg",
-        }:
+    for d1 in dataset_root.iterdir():
+        if d1.is_dir():
+            candidates.append(d1)
+            for name in ("official_data_iccv_final", "files", "images", "mimic-cxr-jpg"):
+                sub = d1 / name
+                if sub.is_dir():
+                    candidates.append(sub)
+    for name in ("official_data_iccv_final", "files", "images", "mimic-cxr-jpg"):
+        sub = dataset_root / name
+        if sub.is_dir():
             candidates.append(sub)
-            candidates.append(sub.parent)
+            for sub2_name in ("files", "images"):
+                sub2 = sub / sub2_name
+                if sub2.is_dir():
+                    candidates.append(sub2)
 
     seen = set()
     unique_candidates = []
@@ -88,7 +94,7 @@ def _find_image_root(dataset_root: Path, sample_rel_paths: List[str]) -> Path:
     best_hits = -1
     for cand in unique_candidates:
         hits = 0
-        for rel in sample_rel_paths[:30]:
+        for rel in sample_rel_paths[:20]:
             if (cand / rel).exists():
                 hits += 1
             elif rel.startswith("files/") and (cand / rel[len("files/"):]).exists():
@@ -167,10 +173,14 @@ def extract_indication_from_text(text: str) -> str:
 
 def load_mimic_cxr_dataframe(
     dataset_root: Path,
-    max_scan_rows: Optional[int] = None,
+    max_scan_rows: Optional[int] = 6000,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    """Load train and validate CSVs from Kaggle simhadrisadaram/mimic-cxr-dataset."""
-    csv_files = list(dataset_root.rglob("*.csv"))
+    """Load train and validate CSVs from Kaggle simhadrisadaram/mimic-cxr-dataset (shallow fast scan)."""
+    csv_files: List[Path] = list(dataset_root.glob("*.csv"))
+    if not csv_files:
+        csv_files = list(dataset_root.glob("*/*.csv"))
+    if not csv_files:
+        csv_files = list(dataset_root.glob("*/*/*.csv"))
     if not csv_files:
         raise FileNotFoundError(f"No CSV files found under {dataset_root}")
 
